@@ -114,3 +114,13 @@ The research loop depends on a tool mediator, checkpointable sandbox, evaluator 
 - **Paused or interrupted**. Use the dashboard's active controls or resume the selected archive. An API call persisted as ambiguous is charged its reservation and never resent automatically.
 - **Budget exhaustion before useful work**. Check the model's reservation bound and output cap. Live research still requires explicit spending authorization.
 - **Verification**. Run `python -m unittest discover -s tests -v` with local loopback access. Set `DELTA_DOCKER_TESTS=1` to include defensive probes. For automated browser acceptance install `.[browser-test]` and a Chromium binary, then run `PYTHONPATH=. python scripts/browser_check.py`. Pass `--chrome /path/to/Chrome` when using an existing browser binary. Run `PYTHONPATH=. python scripts/balance.py` to repeat the trusted reference matrix.
+
+### Auditing a completed generation
+
+From the trusted project checkout, run
+`PYTHONPATH=. python scripts/audit_generation.py /path/to/archive --generation 1 --verify`.
+The verifier checks the ledger ceiling, usage reconciliation, common research instructions,
+frozen artifact hashes, scenario seat rotations, complete match trajectories, and absence
+of spending in a later generation. Its output excludes seeds, prompts, and strategy source.
+Optionally use `--watch 20 --signal-log /private/path/monitor.jsonl` during a run to capture
+periodic resource, activity, and budget snapshots. Keep that log in the private archive.

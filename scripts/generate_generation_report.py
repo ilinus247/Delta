@@ -89,23 +89,7 @@ def study(directory, rows, samples):
                 submitted_versions=sum(p.stem != "workspace" for p in directory.glob("*.tar")))
 
 
-def aggregate(archive, generation=1):
-    stage = f"g{generation:02}"
-    verification = verify(archive, generation, 8, allow_later=True)
-    meta = read(archive/"config.json")
-    phase = archive/"matches"/stage
-    paths = sorted(phase.glob("s*/result.json"))
-    outcomes = [read(p) for p in paths]
-    evaluation = report(outcomes)
-    if evaluation != {k: v for k, v in read(phase/"report.json").items() if k != "scheduled"}:
-        raise ValueError("Recomputed result disagrees with the sealed report")
-    rows = ledger(archive/"budget.sqlite")
-    monitor = list(lines(archive/f"control-monitor-{stage}.jsonl"))
-    participants = {}
-    for agent in AGENTS:
-        participants[agent] = study(archive/agent/stage,
-            [r for r in rows if r["agent"] == agent and r["generation"] == generation],
-            [sample["agents"][agent]["resources"] for sample in monitor])
+def collect_matches(paths,outcomes):
     by_agent = {a: [] for a in AGENTS}
     by_seed = defaultdict(list)
     trajectory = defaultdict(lambda: defaultdict(list))
@@ -135,6 +119,27 @@ def aggregate(archive, generation=1):
             for (_, resource, side), agents in overlap.items():
                 if len(agents) > 1:
                     markets[resource, side] += 1
+    return by_agent,by_seed,trajectory,events,markets,sale_units,finish_flags
+
+
+def aggregate(archive, generation=1):
+    stage = f"g{generation:02}"
+    verification = verify(archive, generation, 8, allow_later=True)
+    meta = read(archive/"config.json")
+    phase = archive/"matches"/stage
+    paths = sorted(phase.glob("s*/result.json"))
+    outcomes = [read(p) for p in paths]
+    evaluation = report(outcomes)
+    if evaluation != {k: v for k, v in read(phase/"report.json").items() if k != "scheduled"}:
+        raise ValueError("Recomputed result disagrees with the sealed report")
+    rows = ledger(archive/"budget.sqlite")
+    monitor = list(lines(archive/f"control-monitor-{stage}.jsonl"))
+    participants = {}
+    for agent in AGENTS:
+        participants[agent] = study(archive/agent/stage,
+            [r for r in rows if r["agent"] == agent and r["generation"] == generation],
+            [sample["agents"][agent]["resources"] for sample in monitor])
+    by_agent, by_seed, trajectory, events, markets, sale_units, finish_flags = collect_matches(paths,outcomes)
     plan = read(phase/"plan.json")
     artifacts = {
         "config": "config.json", "research_versions": f"agent-{{i}}/{stage}/",
@@ -200,7 +205,7 @@ def table(headers, rows):
 
 
 def numbers(data):
-    evaluation, by_agent, _, trajectory, participants, events, markets, sales, flags, manifest, smoke = data
+    evaluation, by_agent, by_seed, trajectory, participants, events, markets, sales, flags, manifest, smoke = data
     fmt = lambda x: f"{x:,.0f}"
     cash = lambda amount: f"${amount/NANO:.9f}"
     tot = lambda key: sum(r.get(key, 0) for r in participants.values())
@@ -222,7 +227,8 @@ def numbers(data):
                   +"\n\nSD describes match-level spread. The remaining columns are mean terminal net-worth components in credits.")
     blocks.append("### Environmental families\n\n"+table(
         ["Researcher",*FAMILIES],[[r["name"],*(fmt(r["families"][f]) for f in FAMILIES)] for r in evaluation["ranking"]])
-        +"\n\nEach family contains three independent scenarios and 12 matches.")
+        +("\n\nEach family contains three independent scenarios and 12 matches." if len(by_seed)==12
+          else f"\n\nEach family contains {len(by_seed)//len(FAMILIES)} independent scenarios and {n_matches//len(FAMILIES)} matches."))
     econ = []
     for r in evaluation["ranking"]:
         a = r["name"]

@@ -103,3 +103,18 @@ experiments, 48 feedback matches, usage and execution results, and six figures
 in PNG and SVG. The manifest links the private archive through logical references.
 Neither the generation artifacts nor the separate held-out tournament were modified.
 No additional model requests were initiated for this documentation.
+
+
+## V1 closeout
+
+- [x] Verify all 128 held-out results, fresh scenario coverage, recorded costs and frozen hashes.
+- [x] Document runtime failures and archive limitations without modifying historical results.
+- [x] Prepare and test the independent, Docker-isolated cross-generation evaluator.
+- [x] Seal the comparison design before drawing inference about revisions.
+
+<!-- BEGIN GENERATED RESULTS -->
+
+The version-effect analysis and V1 release tag remain pending until the new
+320-match comparison archive is complete and verified.
+
+<!-- END GENERATED RESULTS -->

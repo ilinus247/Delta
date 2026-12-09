@@ -46,3 +46,34 @@ For API accounting, generation gates, model details, and smoke criteria, see
 - [Architecture, evaluation, security, and troubleshooting](docs/OPERATIONS.md)
 - [Environment balance evidence](docs/BALANCE.md)
 - [Implementation and verification status](IMPLEMENTATION_STATUS.md)
+
+
+## Project Delta V1 closeout
+
+The three research generations and 128-match held-out final are complete. See the
+[living report](research/REPORT.md), [held-out analysis](research/final/REPORT.md),
+and [cross-generation study](research/cross-generation/REPORT.md).
+
+The comparison runner uses the original pinned Docker images and frozen strategies.
+It executes 320 local matches in two concurrent slots, with a new private archive
+outside the historical experiment. Allow substantial local runtime and keep Docker
+available. The runner makes no model calls and resumes from completed matches.
+
+```sh
+uv sync --extra analysis
+./scripts/complete_v1.sh
+```
+
+Use `./scripts/complete_v1.sh --publish` to also commit and push the verified
+results and annotated `v1.0.0` tag to the configured private origin. This step only
+runs after all comparisons pass validation. Stop an attached run with `Ctrl+C`
+and rerun the same command to resume. On macOS, `caffeinate -i` can keep an
+unattended foreground run awake.
+
+The default private comparison archive is the sibling directory ending in
+`-v1-closeout` under Project Delta's local data directory. It contains the sealed
+plan, normalized byte-identical entry points, compact per-match trajectories,
+raw comparison results and a verified Docker image export. Retain the original
+experiment archive alongside it for the full research, feedback and final
+reproduction record. Keep both private. Only derived aggregates, figures and
+hashes belong in Git.

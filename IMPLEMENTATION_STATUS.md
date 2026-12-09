@@ -1,0 +1,16 @@
+# Implementation status
+
+- [x] Inspect workspace, Python, Git remote, and container runtime.
+- [ ] Implement world, simultaneous economy, observations, scoring, and reference strategies.
+- [ ] Run balance matrix, document results, and version the environment.
+- [ ] Implement strategy protocol, development SDK, isolated workspace and match execution.
+- [ ] Implement OpenAI tool loop, persistent budgets, submission snapshots, and recovery.
+- [ ] Implement generation orchestration, private scenarios, tournaments, feedback, and archives.
+- [ ] Implement spectator controls, arena, replay, charts, and research artifacts.
+- [ ] Validate game invariants, accounting, sandbox probes, replay, API, and full dry experiment.
+- [ ] Complete launch and administrator instructions and publish milestones.
+
+Python 3.12 is available in the existing workspace virtual environment. Docker CLI and daemon
+are absent. GitHub CLI reports an invalid credential, and the existing origin could not resolve
+from the shell. Keep the staged IDE files intact until Git handling has been verified.
+No paid requests authorized.

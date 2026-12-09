@@ -19,6 +19,71 @@ Researchers can issue arbitrary shell commands within their private container, i
 
 The dashboard and archive use an OS advisory lease to avoid concurrent controllers. It listens on IPv4 loopback, checks the loopback Host header and same-origin request controls, and serves a locally generated mutation token. Do not publish or bind this dashboard to a remote interface. Any user or process with access to the trusted local desktop and filesystem is within the spectator trust boundary.
 
+## First live experiment
+
+The provider lists `gpt-6-luna` on paid Build, Launch and Grow tiers. Availability
+for a particular key remains an authentication and entitlement check for the live
+smoke. Luna supports Responses function calling with `none`, `low`, `medium`,
+`high`, `xhigh` and `max` reasoning. The model limits are 1,050,000 context tokens
+and 128,000 output tokens, including reasoning. The experiment defaults to `high`
+with an 8,000-output-token request cap. The active history defaults to 240,000 serialized
+bytes, configurable up to 600,000 bytes. Older complete tool exchanges roll out as a
+unit. Explicit notes are retained in the archive and surfaced after compaction. Large
+tool results stay in the journal or workspace and feed bounded previews to the model;
+redirect full simulation logs into files for selective inspection. Research can
+finish early with a validated current or retained candidate.
+
+| Standard direct Luna rate per million tokens | At most 272,000 input tokens | Above 272,000 input tokens |
+| --- | ---: | ---: |
+| Ordinary input | $0.10 | $0.20 |
+| Cached input | $0.01 | $0.02 |
+| 30-minute cache write | $0.125 | $0.25 |
+| 12-hour cache write | $0.25 | $0.50 |
+| Output including reasoning | $0.50 | $0.75 |
+
+Requests use the direct standard Responses API and 30-minute automatic cache writes
+for research. Stable developer messages and per-session cache keys allow prefix
+reuse. The smoke uses explicit cache mode without breakpoints to avoid cache writes,
+so its worst-case reservation fits under $0.25. The longer cache lifetime is documented
+for comparison and is unavailable in the launcher. The ledger reserves the full model
+context at its highest applicable rate plus output at the configured cap. Provider
+usage reconciles uncached input, reads, writes and output at their respective prices.
+Unknown usage or a lost response retains its full reservation. The dashboard
+distinguishes held amounts from the settled estimate derived from usage. It is
+not an account invoice. A request near exhaustion may be blocked with an unspent
+balance below the conservative reservation.
+
+Configure credentials with the local `./launch configure-key` prompt. The macOS
+credential lives in a separate user-only Application Support directory, and the
+trusted API client reads it directly. Docker receives neither the key nor access
+to the file. Keep key entry separate from the paid authorization phrase in the
+dashboard. Each generation requires its own live authorization. Generation 1 has
+an $8 aggregate and $2 per-seat enforced limit. Generations 2 and 3 remain blocked
+until explicitly approved. The final held-out competition involves no model requests.
+
+The smoke has its own persistent $0.25 ledger and workspace under
+`smoke-tests/first-api-smoke`. It requires consecutive paid Responses, sandbox
+file creation and execution, a development result, a validated submission, a
+successful finish, and settled token accounting. Smoke artifacts are never
+copied into a researcher workspace. A successful smoke report is reused during
+startup recovery. A smoke failure leaves first-generation research stopped.
+Credentials and approval are necessary for the live smoke. Offline Docker tests
+exercise the same harness using fabricated provider responses with independently
+checked accounting.
+
+The initial local configuration uses four 1-CPU, 1-GiB research containers,
+160-MiB workspaces, 10-minute command deadlines and four-hour researcher sessions.
+Each competition strategy container is capped separately at 512 MiB. On the
+tested Docker Desktop Linux VM with 11 CPUs and about 7.75 GiB of memory, default
+research and tournament concurrency have separate phases and fit these allocation
+limits. Sweeps can be implemented as arbitrary scripts or split across checkpointed
+commands. The dashboard shows reported usage, cache counts, actual tool durations,
+resource samples, and artifacts linked by the researcher through the experiment tool.
+
+[Official model details](https://developers.openai.com/api/docs/models/gpt-6-luna) ·
+[Pricing](https://developers.openai.com/api/docs/pricing) ·
+[Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching)
+
 ## Evaluation and artifacts
 
 Defaults schedule 12 independent seeds × four rotations per feedback tournament and 32 independent seeds × four rotations in the final. Seeds are generated with the host OS RNG into separate banks. Schedule order uses a reproducible seed-derived permutation and cyclic rotations. With full rotation, each strategy starts at each seat once on each scenario. Scenarios cycle through mixed, rugged, volatile, and scarce. Both match count and number of independent scenarios are reported. A shorter rotation count intentionally reduces counterbalancing.

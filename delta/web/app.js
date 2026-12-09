@@ -64,14 +64,20 @@ async function refresh() {
     state.token=all.token;
     state.active=all.active;
     if(!state.defaults) {state.defaults=all.defaults;state.models=all.models;configSetup(all.defaults,all.models);}
-    if(!state.archive&&all.archives.length) state.archive=all.active||all.archives[0].id;
+    if((!state.archive&&all.archives.length)|| (state.followPaid&&all.active)) {
+      if(state.archive!== (all.active||all.archives[0].id)) selectMatch("");
+      state.archive=all.active||all.archives[0].id;
+      state.followPaid=false;
+    }
     options($("archive"),[["","Select experiment"],...all.archives.map(a=>[a.id,a.id.slice(0,8)+" · "+a.mode])],state.archive);
     const selection=all.archives.find(a=>a.id===state.archive);
     if($("status").textContent==="Disconnected")error("");
-    $("status").textContent=selection?.status||"Offline from experiments";
-    $("run-info").textContent=selection?.error|| (selection ? `${selection.mode} · ${selection.status}` : "Select an experiment to inspect its state.");
-    document.querySelectorAll("#run-controls button").forEach(b=>b.disabled=!all.active);
-    $("recover").disabled=!selection||!!all.active||selection.status==="complete";
+    $("status").textContent=all.paid_preflight?"Live API smoke":selection?.status||"Offline from experiments";
+    const runInfo=selection ? `${selection.mode} · ${selection.status}${(selection.next_generation||selection.generation)?" · generation "+(selection.next_generation||selection.generation):""}` : "Select an experiment to inspect its state.";
+    const smokeInfo=all.smoke?.message || "";
+    $("run-info").textContent=[selection?.error||runInfo,smokeInfo].filter(Boolean).join(" · ");
+    document.querySelectorAll("#run-controls button").forEach(b=>b.disabled=!all.active&&!(all.paid_preflight&&b.dataset.action==="stop"));
+    $("recover").disabled=!selection||!!all.active||all.paid_preflight||selection.status==="complete";
     if(!selection)return;
     const key=selection.id;
     const details=await api("/api/details",{id:key,generation:state.generation});
@@ -280,9 +286,23 @@ function renderLab(){
     const article=el("article",undefined,"panel"),header=el("header",undefined,"panel-head"),body=el("div",undefined,"stack");
     header.append(el("h2",a.name),el("small",a.status.status||"Pending"));
     body.append(row("Generation spend / remaining",money(a.budget.used)+" / "+money(a.budget.remaining)),
-      row("Global spend",money(a.budget.global_used)),
+      row("Global booked",money(a.budget.global_used)),
+      row("Generation booked / remaining",money(a.budget.generation_used)+" / "+money(a.budget.generation_remaining)),
       row("Requests / workspace",a.budget.requests+" / "+credit(a.workspace_bytes/1024)+" KiB"),
       row("CPU / memory allocation",a.limits.cpus+" cores / "+a.limits.memory_mb+" MiB"));
+    const t=a.telemetry;
+    if(t?.requests) {
+      body.append(row("Input / output tokens",credit(t.input)+" / "+credit(t.output)),
+        row("Reasoning / cached input",credit(t.reasoning)+" / "+credit(t.cached)),
+        row("Cache writes / hit rate",credit(t.cache_writes)+" / "+(t.input?pct(t.cached/t.input):"—")),
+        row("Last context",credit(t.last_input||0)+" input tokens · "+credit(t.context_bytes/1024)+" KiB"),
+        row("Settled estimate / held",money(a.budget.settled)+" / "+money(a.budget.reserved_or_ambiguous)));
+    }
+    if(a.status.tool&&a.status.status==="running tool")body.append(row("Active tool",a.status.tool));
+    for(const experiment of (a.experiments||[])){
+      const details=el("details");details.append(el("summary",experiment.artifact),el("p",experiment.summary,"sub"));
+      const open=el("button","Open result");open.onclick=()=>source(a.name,null,experiment.artifact);details.append(open);body.append(details);
+    }
     if(a.compute?.cpu_usec)body.append(row("Measured CPU / memory",
       (a.compute.cpu_usec/1e6).toFixed(2)+" s / "+credit(a.compute.memory_bytes/1048576)+" MiB"));
     if(a.workspace_bytes){
@@ -355,6 +375,7 @@ async function mutation(route,body){
   state.busy=true;error("");
   try {
     const res=await api(route,null,body);
+    if(res.smoke) state.followPaid=true;
     if(res.id){state.archive=res.id;selectMatch("");navigate("arena");}
   }catch(e){error(e.message);}
   finally{state.busy=false;refresh();}

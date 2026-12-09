@@ -79,11 +79,12 @@
           </div>
           <details><summary>Game, tournament, and compute settings</summary><textarea id="configuration-json" rows="20" spellcheck="false" aria-label="Advanced settings JSON"></textarea></details>
           <div class="controls"><button id="fixture" type="button">Load short dry-run settings</button><button class="accent" data-mode="mock">Start dry run</button></div>
-          <div class="paid"><label>Type <strong>AUTHORIZE PAID OPENAI RESEARCH</strong> to enable spending<input id="authorization" autocomplete="off" spellcheck="false"></label><button data-mode="paid">Start paid research</button></div>
+          <div class="paid"><label>Type <strong>AUTHORIZE SMOKE AND GENERATION 1</strong> to enable spending<input id="authorization" autocomplete="off" spellcheck="false"></label><button data-mode="paid">Run live smoke and generation 1</button></div>
         </form>
       </article>
       <article class="panel"><header class="panel-head"><div><h2>Run controls</h2><p>Commands take effect at a safe checkpoint.</p></div></header>
       <div class="form"><div class="controls" id="run-controls"><button data-action="pause">Pause</button><button data-action="resume">Resume</button><button data-action="stop">Stop</button></div>
+      <p>To resume a paid archive, enter <strong>AUTHORIZE GENERATION N</strong> using the generation number shown in the archive.</p>
       <button id="recover">Resume selected archive</button><p id="run-info">Select an experiment to inspect its state.</p></div></article>
     </div>
   </section>

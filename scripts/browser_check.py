@@ -17,7 +17,7 @@ def run(page,root,screenshot=None):
     page.on("pageerror",lambda exc:errors.append(str(exc)))
     page.get_by_role("button",name="Experiment",exact=True).click()
     page.get_by_role("button",name="Load short dry-run settings").click()
-    page.get_by_role("button",name="Start paid research").click()
+    page.get_by_role("button",name="Run live smoke and generation 1").click()
     expect(page.locator("#error")).to_contain_text("explicit authorization")
     page.get_by_role("button",name="Start dry run").click()
     expect(page.locator("#status")).to_have_text("research",timeout=20000)

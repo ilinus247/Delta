@@ -16,8 +16,10 @@ from urllib.parse import parse_qs, urlsplit
 
 from .baselines import NAMES
 from .budget import PRICES
-from .experiment import AGENT_ID, EXPERIMENT_ID, MATCH_ID, Config, Experiment, default_data, read
-from .tournament import json_line
+from .experiment import AGENT_ID, EXPERIMENT_ID, MATCH_ID, Config, Experiment, Stopped, default_data, next_generation, read
+from .tournament import json_line, save
+from .smoke import AUTHORIZATION, Smoke
+from .credentials import api_key
 
 WEB = Path(__file__).parent/"web"
 
@@ -35,6 +37,8 @@ class Controller:
         self.token = secrets.token_urlsafe(32)
         self.lock = threading.Lock()
         self.thread = self.experiment = None
+        self.smoke_state = None
+        self.smoke_stop = threading.Event()
 
     def active(self):
         return self.thread is not None and self.thread.is_alive()
@@ -50,27 +54,65 @@ class Controller:
     def summary(self,path):
         meta = read(path/"config.json")
         state = read(path/"status.json",{})
-        current = self.active() and self.experiment.path==path
+        current = self.active() and self.experiment is not None and self.experiment.path==path
         if current and not self.experiment.unpaused.is_set():
             state["status"] = "paused"
         elif not current and state.get("status") in ("ready","research","feedback","final"):
             state["status"] = "interrupted"
+        if meta["mode"]=="paid" and state.get("status")!="complete":
+            generation = next_generation(path,Config.parse(meta["config"]))
+            state["next_generation"] = generation
         return dict(id=path.name,**meta,**state)
 
     def launch(self,body):
         with self.lock:
             if self.active():
                 raise Conflict("An experiment is already active")
-            auth = body.get("authorization")=="AUTHORIZE PAID OPENAI RESEARCH"
+            phrase = body.get("authorization")
             if body.get("resume"):
                 path = self.path(body["resume"])
                 if read(path/"status.json",{}).get("status")=="complete":
                     raise ValueError("Experiment has completed")
-                exp = Experiment.restore(path,auth)
+                match = re.fullmatch(r"AUTHORIZE GENERATION ([1-9][0-9]?)",phrase or "") if isinstance(phrase,str) else None
+                exp = Experiment.restore(path,int(match[1]) if match else None)
+            elif body.get("mode")=="paid":
+                if phrase!=AUTHORIZATION or not api_key():
+                    raise ValueError("Paid research requires explicit authorization and a locally configured OpenAI API key")
+                if any(read(p/"config.json",{}).get("mode")=="paid"
+                       for p in self.root.iterdir() if p.is_dir()):
+                    raise Conflict("A paid experiment exists in this archive. Resume it from the experiment controls.")
+                config = Config.parse(body.get("config",{}))
+                if (config.model!="gpt-6-luna" or config.game.players!=4 or config.generations!=3
+                        or config.agent_budget!=2 or config.global_budget!=24 or config.share_source or not config.final):
+                    raise ValueError("First paid run requires four Luna researchers, three generations, $2 each, $24 total, private source and final evaluation")
+                from .sandbox import preflight
+                smoke = Smoke(self.root,config,preflight())
+                self.experiment = None
+                self.smoke_stop.clear()
+                def smoke_checkpoint():
+                    if self.smoke_stop.is_set():
+                        raise Stopped("Smoke stopped at checkpoint")
+                self.smoke_state = {"status":"running","message":"Running isolated live API smoke test"}
+                def start_paid():
+                    try:
+                        result = smoke.run(smoke_checkpoint)
+                        smoke_checkpoint()
+                        self.smoke_state = dict(status="passed" if result["passed"] else "failed",**result)
+                        if result["passed"]:
+                            exp = Experiment.create(self.root,config,False,1)
+                            self.experiment = exp
+                            if self.smoke_stop.is_set():
+                                exp.stopped.set()
+                            exp.run()
+                    except Exception as exc:
+                        self.smoke_state = {"status":"failed","message":str(exc)[:300]}
+                self.thread = threading.Thread(target=start_paid,daemon=True,name="paid-preflight")
+                self.thread.start()
+                return {"smoke":True}
+            elif body.get("mode")=="mock":
+                exp = Experiment.create(self.root,Config.parse(body.get("config",{})),True,False)
             else:
-                if body.get("mode") not in ("mock","paid"):
-                    raise ValueError("Choose a dry or paid execution mode")
-                exp = Experiment.create(self.root,Config.parse(body.get("config",{})),body["mode"]=="mock",auth)
+                raise ValueError("Choose a dry or paid execution mode")
             self.experiment = exp
             self.thread = threading.Thread(target=exp.run,daemon=True,name="experiment")
             self.thread.start()
@@ -79,7 +121,12 @@ class Controller:
     def control(self,action):
         with self.lock:
             if not self.active():
-                raise Conflict("No active experiment")
+                raise Conflict("No active research experiment")
+            if self.experiment is None:
+                if action=="stop":
+                    self.smoke_stop.set()
+                    return {"action":action}
+                raise Conflict("Only stop is available during the live smoke test")
             if action=="pause":
                 self.experiment.unpaused.clear()
             elif action=="resume":
@@ -162,6 +209,8 @@ def activity(path,generation):
         out.append(dict(name=agent.name,status=read(folder/"status.json",{}),
                         limits=config["limits"],compute=read(folder/"resources.json",{}),budget=ledger.status(agent.name,generation),
                         tools=tail(folder/"activity.jsonl"),
+                        telemetry=read(folder/"telemetry.json",{}),
+                        experiments=tail(folder/"experiments.jsonl"),
                         notes=tail(folder/"notes.jsonl"), approved=read(folder/"submission.json"),
                         versions=submissions,workspace_bytes=workspace.stat().st_size if workspace.exists() else 0,
                         feedback=read(agent/f"feedback-{generation:02}.json",{})))
@@ -247,7 +296,9 @@ def handler(controller):
                     archives = [controller.summary(p) for p in sorted(controller.root.glob("*"))
                                 if (p/"config.json").is_file()]
                     return self.json(dict(token=controller.token,archives=sorted(archives,key=lambda x:-x["created"]),
-                                          active=controller.experiment.path.name if controller.active() else None,
+                                          active=controller.experiment.path.name if controller.active() and controller.experiment else None,
+                                          smoke=controller.smoke_state or read(controller.root/"smoke-tests"/"first-api-smoke"/"result.json"),
+                                          paid_preflight=controller.active() and controller.experiment is None,
                                           defaults=vars_default(),models=list(PRICES),references=NAMES))
                 path = controller.path(params.get("id"))
                 if route.path=="/api/details":

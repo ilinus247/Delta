@@ -22,9 +22,23 @@ The CLI and dashboard take an exclusive lease on the same archive directory. Sto
 
 ## Paid research
 
-Set `OPENAI_API_KEY` in the trusted shell or inject it from your preferred secret manager before launching. The dashboard requires the phrase shown next to its paid start button. Starts and restarts after server exits require fresh authorization. In-process resume after pause uses the authorization already given. Dry runs require neither a key nor spending authorization.
+Run `./launch configure-key` in a local terminal. Input is hidden, and the key is
+stored in a user-only file outside the repository and experiment archives. A key provided
+through `OPENAI_API_KEY` in the trusted dashboard process takes precedence.
 
-The default is GPT-6 Luna, four researchers, three generations, $2 per researcher per generation, and $24 globally. Model options are limited to the verified pricing table. The trusted harness uses the Responses API with local function tools, explicit reasoning and output settings, one request per reservation, and SDK retries disabled. The budget charges reported tokens at conservative prices and holds the full reservation when an outcome is ambiguous, including rate-limit failures. No discounts are needed for the safety bound. GPT-6.1 Terra's full-context worst-case reservation can exceed the default per-agent cap. Select Luna or explicitly configure a higher cap. Review pricing when updating the allowlist. [OpenAI Responses API](https://developers.openai.com/api/reference/python/resources/responses/methods/create), [OpenAI pricing](https://developers.openai.com/api/docs/pricing)
+Use the default experiment configuration with four GPT-6 Luna researchers, high
+reasoning, three generations, $2 per researcher per generation and a $24 lifetime
+research cap. Source sharing is disabled, and the final held-out evaluation is enabled.
+In **Experiment**, type `AUTHORIZE SMOKE AND GENERATION 1` and choose **Run live smoke
+and generation 1**. This authorizes the separate $0.25 smoke allocation and at most
+$8 for generation 1. A passed smoke automatically starts the four fresh researchers.
+After the generation 1 tournament, the app archives its results and waits for explicit
+authorization. To proceed, select the paid archive, type `AUTHORIZE GENERATION 2`
+and choose **Resume selected archive**. Use the indicated generation number when
+recovering an interrupted paid run or approving generation 3.
+
+For API accounting, generation gates, model details, and smoke criteria, see
+[Operations](docs/OPERATIONS.md#first-live-experiment). [Official GPT-6 Luna documentation](https://developers.openai.com/api/docs/models/gpt-6-luna)
 
 ## Project guide
 

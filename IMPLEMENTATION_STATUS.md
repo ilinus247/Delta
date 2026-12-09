@@ -36,3 +36,27 @@
 Paid model availability, output quality, and actual billing remain unverified until a user-authorized smoke test. Deployment does not establish that arbitrary Python obeys the classical-algorithm rule. Inspect frozen source and artifacts to audit that rule. Docker isolation has residual runtime and shared-host risks. Reference experiments show variation across lineups and scenarios, but do not establish equilibrium, absence of dominant strategies, or strong balance for every infrastructure investment.
 
 To resume verification, run `uv sync`, `./launch build`, and `./launch`. Use **Load short dry-run settings** in the dashboard or run `./launch dry` while the dashboard is stopped. See [Operations](docs/OPERATIONS.md) for the test commands and recovery behavior.
+
+## First real experiment preflight
+
+- [x] Verify GPT-6 Luna pricing, cache tiers, reasoning, quotas, and tool capabilities against official documentation.
+- [x] Add cache-aware token reconciliation, budget reservations and a persistent per-generation spending gate.
+- [x] Prepare four Luna researchers with high reasoning, $2 each, three generations, a $24 lifetime cap, and separate $0.25 smoke.
+- [x] Improve long-session context and local experiment capacity, research artifacts and usage telemetry.
+- [x] Validate hidden credential entry with a throwaway value, then verify a user credential was configured without exposing it.
+- [ ] Obtain explicit authorization for the $0.25 smoke plus generation 1's $8.
+- [ ] Run the live smoke, then automatically run generation 1 and its tournament if smoke succeeds.
+- [ ] Present generation 1 results and stop at the generation 2 approval gate.
+
+Audit findings fixed include missing cache-write charges, approval that previously inherited
+across all generations, tool results regularly reappearing in full context, oversized filesystem
+pressure from coincident tournament containers, and an early finish without any valid candidate.
+The revised dashboard distinguishes reservations from provider-reported usage costs and shows
+recorded token/cache metrics, experiments, and active tools. The installed SDK was verified with
+an offline API implementation. No paid preflight requests have been issued.
+
+The preflight suite passed 32 tests with Docker enabled, including an offline-model smoke
+with four tool calls, candidate creation, a development artifact, a frozen submission,
+and usage reconciliation. Playwright passed the two-generation four-agent dry run through
+the dashboard and exercised pause, interruption, recovery, artifacts, replay, and comparison.
+Docker Desktop reported 11 Linux VM CPUs and approximately 7.75 GiB memory.

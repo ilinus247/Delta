@@ -8,7 +8,7 @@ The audit covered all commits reachable from the branches and tag, plus a local 
 
 The tracked manifests contain archive identifiers, content hashes, and relative artifact references. The published plots and tables are derived aggregates. The screenshots come from a separate zero-spend mock run and have no embedded text metadata. The GitHub repository was private at review and hosted no release assets or Actions artifacts.
 
-**Before publishing, decide whether to expose the historical author address.** Earlier author and committer records and the annotated V1 tag contain a personal email. Portfolio commits use the account's GitHub noreply address. Changing the GitHub email setting only affects future commits. The simplest privacy-preserving option is to publish a separate, reviewed snapshot with a fresh history and keep this repository as the private provenance record. If preserving the existing history in public is important, explicitly review the address and the consequences of changing history, including historical tags and clones.
+**Historical email disclosure approved.** Earlier Git metadata and the annotated V1 tag contain the owner's personal email. The owner approved disclosure through the existing history. Portfolio commits use the account's GitHub noreply address.
 
 ## Dependency licenses
 
@@ -24,7 +24,7 @@ The review used installed Python metadata from the locked host environment and t
 
 Transitive packages in the locked host install include MIT, BSD, Apache, PSF and MPL terms, including certifi and tqdm notices. Binary wheels and Docker images warrant a separate notice inventory before distribution. Preserve applicable attribution and license files if vendoring or publishing binaries. The lockfile and Dockerfile record dependency selections.
 
-**Recommended project license: MIT** for original code and documentation, subject to the owner confirming rights and approving the copyright notice. It is a straightforward permissive choice for reuse and portfolio review. Third-party packages retain their own terms. The owner should decide separately whether the project license will also cover screenshots and generated figures. No project license has been granted by this recommendation. [MIT license text](https://opensource.org/license/mit)
+**Project license: MIT.** The owner approved the MIT license for original code and documentation. Third-party packages retain their own terms. Screenshots and research figures are outside the scope of this license. [Project license](../LICENSE)
 
 ## Clean-checkout validation
 

@@ -128,7 +128,6 @@ publication figures are included with the checkout.
 A fresh clone passed locked installation, Docker image builds, two mock
 generations, 34 tests with Docker probes, and browser acceptance. The audit
 found no stored credentials or exact evaluation seeds. Historical Git metadata
-includes a personal email. The release checklist recommends an owner-approved
-MIT license and a sanitized public snapshot if the historical address should
-stay private. Repository visibility and historical experiment records were
-unchanged.
+includes a personal email. The owner approved disclosure of the historical
+address and adopted MIT for the original code and documentation. Repository
+visibility and historical experiment records were unchanged.

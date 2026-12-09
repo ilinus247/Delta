@@ -103,4 +103,6 @@ For paid operation, credential setup, authorization phrases, and recovery proced
 - **Read the published evidence:** the [living report](research/REPORT.md) links all three generation reports, the held-out and matched analyses, figures, and manifests. [Methodology](research/METHODOLOGY.md) defines the experimental units, ranking rules, and uncertainty estimates.
 - **With the original administrator archive:** reproduce computations from exact local match plans, frozen bundle hashes, and pinned Docker image IDs. Install plotting dependencies with `uv sync --locked --extra analysis`. The exact seeds, raw model responses, candidate bundles, and private replay data are required for exact reproduction and are kept outside the repository.
 
-See [dependency licenses and release checks](docs/PUBLIC_RELEASE.md) for licensing and publication review.
+## License
+
+The original code and documentation are available under the [MIT license](LICENSE). Published screenshots and research figures are outside its scope. Third-party dependencies retain their own terms. See the [dependency license review and release checklist](docs/PUBLIC_RELEASE.md).

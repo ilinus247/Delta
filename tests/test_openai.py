@@ -38,7 +38,7 @@ class OpenAITests(unittest.TestCase):
             return httpx.Response(200,json=dict(object="response",id="resp_fixture",created_at=1,status="completed",
                 model="gpt-6-luna",output=[dict(type="function_call",id="fc_fixture",call_id="call_fixture",
                 name="budget",arguments="{}")],usage=dict(input_tokens=12,output_tokens=7,
-                total_tokens=19,input_tokens_details={"cached_tokens":0},output_tokens_details={"reasoning_tokens":2})))
+                total_tokens=19,input_tokens_details={"cached_tokens":0,"cache_write_tokens":0},output_tokens_details={"reasoning_tokens":2})))
         model=self.fixture(send)
         body,cost,it,ot=model.respond(self.request())
         self.assertEqual(body["output"][0]["call_id"],"call_fixture")

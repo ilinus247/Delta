@@ -10,12 +10,12 @@ import subprocess
 import tarfile
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 
 MAX_BUNDLE = 8*1024*1024
-MAX_WORKSPACE = 64*1024*1024
-MAX_FILES = 4096
+MAX_WORKSPACE = 176*1024*1024
+MAX_FILES = 12000
 
 
 def canonical_archive(raw: bytes, limit: int, submission=False) -> bytes:
@@ -57,17 +57,18 @@ def canonical_archive(raw: bytes, limit: int, submission=False) -> bytes:
 @dataclass(frozen=True)
 class Limits:
     cpus: float = 1
-    memory_mb: int = 768
+    memory_mb: int = 1024
     processes: int = 48
-    disk_mb: int = 48
-    command_seconds: int = 60
+    disk_mb: int = 160
+    command_seconds: int = 600
     initialize_seconds: int = 10
     decision_seconds: float = .35
+    strategy_memory_mb: int = 512
 
     def __post_init__(self):
         for key,(low,high) in {"cpus":(.1,16),"memory_mb":(128,16384),"processes":(8,256),
-                               "disk_mb":(8,60),"command_seconds":(1,600),
-                               "initialize_seconds":(1,60),"decision_seconds":(.05,10)}.items():
+                               "disk_mb":(8,160),"command_seconds":(1,1800),
+                               "initialize_seconds":(1,60),"decision_seconds":(.05,10),"strategy_memory_mb":(128,4096)}.items():
             value = getattr(self,key)
             if type(value) not in (int,float) or not low<=value<=high:
                 raise ValueError(f"Invalid sandbox limit {key}")
@@ -287,7 +288,7 @@ class ContainerStrategy:
 
     def initialize(self, config, initial):
         code = canonical_archive(self.artifact.read_bytes(),MAX_BUNDLE,True)
-        self.process = subprocess.Popen(["docker",*container_args(self.name,self.image,self.limits,False)],
+        self.process = subprocess.Popen(["docker",*container_args(self.name,self.image,replace(self.limits,memory_mb=self.limits.strategy_memory_mb),False)],
                                         stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
                                         bufsize=0)
         os.set_blocking(self.process.stdin.fileno(),False)

@@ -137,3 +137,52 @@ class Strategy:
             result=box.shell(shell_python("x=bytearray(176*1024*1024); print(len(x))"))
             self.assertTrue(result.get("error") or result.get("exit")!=0,result)
             self.assertEqual(box.shell("true")["exit"],0)
+
+    def test_paid_smoke_gate_with_offline_responses_and_real_sandbox(self):
+        from unittest.mock import patch
+        import json
+        from delta.experiment import Config
+        from delta.smoke import Smoke
+        from delta.pricing import PRICES
+
+        class OfflineSmoke:
+            model = "gpt-6-luna"
+            output = 4096
+            context_bytes = 32000
+
+            def __init__(self,_):
+                self.calls = 0
+
+            def configure(self,request,key):
+                request["fixture_cache_key"] = key
+
+            def ceiling(self):
+                return PRICES[self.model].reserve(self.output,False)
+
+            def respond(self,request):
+                tools = [
+                    ("shell",{"command":"mkdir -p smoke && printf 'class Strategy:\\n    def initialize(self,config,obs): pass\\n    def act(self,obs): return {}\\n' > smoke/strategy.py && printf marker-fixture > smoke-context.txt && cat smoke-context.txt"}),
+                    ("shell",{"command":"test \"$(cat smoke-context.txt)\" = marker-fixture && python -m delta.develop --strategy smoke/strategy.py --turns 8 > smoke-development.json && echo DELTA_SMOKE_VERIFIED"}),
+                    ("submit",{"folder":"smoke"}),("finish",{}),
+                ]
+                self.assert_context(request,self.calls)
+                name,args=tools[self.calls]
+                self.calls+=1
+                usage = {"input_tokens":160,"output_tokens":100,"input_tokens_details":{"cached_tokens":0}}
+                cost,i,o = PRICES[self.model].charge(usage,False)
+                return {"output":[{"type":"function_call","name":name,"call_id":str(self.calls),
+                                   "arguments":json.dumps(args)}],"usage":usage},cost,i,o
+
+            @staticmethod
+            def assert_context(request,calls):
+                assert sum(m.get("type")=="function_call_output" for m in request["input"])==calls
+
+        smoke=Smoke(self.path,Config(),self.images)
+        with patch("delta.smoke.OpenAIResearch",OfflineSmoke):
+            result=smoke.run(lambda:None)
+        self.assertTrue(result["passed"],result)
+        self.assertEqual(result["budget"]["requests"],4)
+        self.assertGreater(result["budget"]["settled"],0)
+        self.assertLess(result["budget"]["settled"],.25)
+        with patch("delta.smoke.OpenAIResearch",side_effect=AssertionError("passed smoke must not rerun")):
+            self.assertEqual(smoke.run(lambda:None),result)

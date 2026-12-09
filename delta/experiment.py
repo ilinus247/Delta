@@ -20,6 +20,7 @@ from .baselines import NAMES, Reference
 from .budget import Ledger, PRICES
 from .frontier import Frontier, Rules, VERSION
 from .research import MockResearch, OpenAIResearch, ROLE, Session
+from .credentials import api_key
 from .sandbox import ContainerStrategy, Limits, ResearchBox, preflight
 from .tournament import report, run_match, save, schedule, json_line
 
@@ -54,18 +55,20 @@ class Config:
     agent_budget: float = 2
     global_budget: float = 24
     model: str = "gpt-6-luna"
-    reasoning: str = "low"
+    reasoning: str = "high"
     request_timeout: int = 90
-    output_tokens: int = 4000
+    output_tokens: int = 8000
+    context_bytes: int = 240000
+    cache: bool = True
     max_requests: int = 0
-    research_seconds: int = 3600
+    research_seconds: int = 14400
     research_parallel: int = 4
     match_parallel: int = 2
 
     def __post_init__(self):
         for name,(low,high) in {
             "generations":(1,30),"feedback_seeds":(1,300),"final_seeds":(1,300),
-            "rotations":(1,self.game.players),"request_timeout":(5,600),"output_tokens":(128,32768),
+            "rotations":(1,self.game.players),"request_timeout":(5,600),"output_tokens":(128,128000),"context_bytes":(16000,600000),
             "max_requests":(0,10000),"research_seconds":(5,86400),"research_parallel":(1,4),
             "match_parallel":(1,8),
         }.items():
@@ -77,7 +80,7 @@ class Config:
             if type(v) not in (int,float) or not 0<v<=10000:
                 raise ValueError(f"Invalid experiment parameter {name}")
         if (self.model not in PRICES or self.reasoning not in ("none","low","medium","high","xhigh","max")
-                or type(self.final) is not bool or type(self.share_source) is not bool):
+                or type(self.cache) is not bool or type(self.final) is not bool or type(self.share_source) is not bool):
             raise ValueError("Invalid model, reasoning, final or source-sharing setting")
 
     @classmethod
@@ -123,31 +126,35 @@ class FrontierEnvironment:
     summarize = staticmethod(report)
 
 
+def next_generation(path,config):
+    return next((g for g in range(1,config.generations+1)
+                 if not (path/f"generation-{g:02}.json").exists()),config.generations+1)
+
+
 class Stopped(RuntimeError):
     pass
 
 
 class Experiment:
-    def __init__(self,path,config,mock,images,environment=None):
+    def __init__(self,path,config,mock,images,environment=None,authorized_generation=None):
         self.path,self.config,self.mock,self.images = path,config,mock,images
         self.environment = environment or FrontierEnvironment()
         self.stopped = threading.Event()
         self.unpaused = threading.Event()
         self.unpaused.set()
         self.names = [f"agent-{i+1}" for i in range(config.game.players)]
-        self.ledger = Ledger(path/"budget.sqlite",config.global_budget,config.agent_budget,config.max_requests)
+        self.authorized_generation = authorized_generation
+        self.ledger = Ledger(path/"budget.sqlite",config.global_budget,config.agent_budget,config.max_requests,authorized_generation,config.game.players)
 
     @classmethod
     def create(cls,root,config,mock,authorized):
-        if not mock and (not authorized or not os.environ.get("OPENAI_API_KEY")):
+        if not mock and (authorized!=1 or not api_key()):
             raise ValueError("Paid research requires explicit authorization and OPENAI_API_KEY")
         images = preflight()
         identifier = uuid.uuid4().hex[:16]
         path = root/identifier
         path.mkdir(mode=0o700,parents=True)
-        exp = cls(path,config,mock,images)
-        save(path/"config.json",dict(config=asdict(config),mode="mock" if mock else "paid",
-                                    environment=exp.environment.version,images=images,created=time.time()))
+        exp = cls(path,config,mock,images,authorized_generation=None if mock else 1)
         from .sandbox import docker
         for kind,image in images.items():
             metadata = docker(["run","--rm","--pull=never","--network","none","--read-only",
@@ -165,6 +172,9 @@ class Experiment:
         save(path/"private-seeds.json",dict(feedback=[bank(config.feedback_seeds) for _ in range(config.generations)],
                                            final=bank(config.final_seeds)))
         exp.state("ready")
+        save(path/"config.json",dict(config=asdict(config),mode="mock" if mock else "paid",
+                                    environment=exp.environment.version,images=images,created=time.time(),
+                                    generation_gate=not mock))
         return exp
 
     @classmethod
@@ -172,12 +182,14 @@ class Experiment:
         meta = read(path/"config.json")
         if not meta:
             raise ValueError("Experiment not found")
-        if meta["mode"]=="paid" and (not authorized or not os.environ.get("OPENAI_API_KEY")):
-            raise ValueError("Resuming paid research requires explicit authorization and credentials")
+        config = Config.parse(meta["config"])
+        target = next_generation(path,config)
+        if meta["mode"]=="paid" and target<=config.generations and (authorized!=target or not api_key()):
+            raise ValueError(f"Resuming paid research requires explicit authorization for generation {target} and credentials")
         if meta["environment"]!=VERSION:
             raise ValueError("Use the archived environment version for this experiment")
         images = preflight(meta["images"])
-        return cls(path,Config.parse(meta["config"]),meta["mode"]=="mock",images)
+        return cls(path,config,meta["mode"]=="mock",images,authorized_generation=authorized if meta["mode"]=="paid" else None)
 
     def checkpoint(self):
         while not self.unpaused.wait(.2):
@@ -324,12 +336,17 @@ class Experiment:
             bank = read(self.path/"private-seeds.json")
             if not bank:
                 raise RuntimeError("Private seed bank is missing")
-            model = MockResearch() if self.mock else OpenAIResearch(c)
+            model = None
             for generation in range(1,c.generations+1):
                 self.checkpoint()
                 marker = self.path/f"generation-{generation:02}.json"
                 if marker.exists():
                     continue
+                if not self.mock and self.authorized_generation!=generation:
+                    self.state("awaiting authorization",generation=generation)
+                    return
+                if model is None:
+                    model = MockResearch() if self.mock else OpenAIResearch(c)
                 self.state("research",generation=generation)
                 with ThreadPoolExecutor(max_workers=c.research_parallel) as pool:
                     list(pool.map(lambda label:self.research(label,generation,model),self.names))

@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright, expect
 from delta.server import Controller, handler
 
 
-def run(page,root,screenshot=None):
+def run(page,root,screenshot=None,screenshots=None):
     errors=[]
     page.on("pageerror",lambda exc:errors.append(str(exc)))
     page.get_by_role("button",name="Experiment",exact=True).click()
@@ -51,6 +51,9 @@ def run(page,root,screenshot=None):
     expect(page.locator("#inspect")).to_contain_text("Tile")
     if screenshot:
         page.screenshot(path=screenshot,full_page=True)
+    if screenshots:
+        page.locator("#layer").select_option("resources")
+        page.screenshot(path=screenshots/"arena.png",full_page=True)
     page.context.set_offline(True)
     expect(page.locator("#status")).to_have_text("Disconnected",timeout=6000)
     page.context.set_offline(False)
@@ -59,6 +62,8 @@ def run(page,root,screenshot=None):
     page.get_by_role("button",name="Research lab").click()
     page.locator("#generation").select_option("2")
     expect(page.locator("#researchers h2")).to_have_count(4)
+    if screenshots:
+        page.screenshot(path=screenshots/"research-lab.png",full_page=True)
     page.get_by_role("button",name="Browse workspace artifacts").first.click()
     page.locator("#source-file").select_option("development.json")
     expect(page.locator("#source-code")).to_contain_text('"candidate"')
@@ -86,7 +91,10 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chrome",default=None)
     parser.add_argument("--screenshot",default=None)
+    parser.add_argument("--screenshots",type=Path,help="Save mock arena and lab screenshots")
     args=parser.parse_args()
+    if args.screenshots:
+        args.screenshots.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         root=Path(work)
         controller=Controller(root)
@@ -97,7 +105,7 @@ def main():
             page=browser.new_page(viewport={"width":1440,"height":1000})
             page.goto(f"http://127.0.0.1:{server.server_port}")
             expect(page.locator("#status")).to_have_text("Offline from experiments")
-            run(page,root,args.screenshot)
+            run(page,root,args.screenshot,args.screenshots)
             browser.close()
         finally:
             if controller.active():

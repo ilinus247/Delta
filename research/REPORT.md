@@ -27,7 +27,7 @@ The sealed 128-match final ranked Agent 1 first at 10,587 credits, ahead of Agen
 
 <!-- BEGIN GENERATED RESULTS -->
 
-The 320-match paired study must complete before determining which revisions improved performance and tagging V1. The terminal runner verifies the results and generates the comparison report.
+The sealed comparison completed all 320 matches across 16 independent scenarios. See the [paired study](cross-generation/REPORT.md) for version effects and adjusted intervals.
 
 <!-- END GENERATED RESULTS -->
 

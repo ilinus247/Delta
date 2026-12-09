@@ -11,7 +11,18 @@ This study tests whether Agent 2’s occupancy change and Agent 3’s successive
 
 <!-- BEGIN GENERATED RESULTS -->
 
-The full matched evaluation is pending. The terminal runner will populate this section after all 320 scheduled matches pass verification. Public development comparisons and the held-out ranking provide context for the hypotheses. Substitutions on fresh matched scenarios are needed to estimate the version effects.
+320 matches completed, across 16 independent fresh scenarios. The evaluator recorded 45 strategy execution errors. Cumulative match wall time was 2.80 hours and timed strategy decision calls accounted for 2.61 hours. Concurrent work is summed here.
+
+| Contrast | Role | Mean difference | 95% interval | Adjusted interval | Positive scenarios | Mean rank change | Negative before → after | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Agent 2 · G1 → G2 | primary | -60 | -295 to 152 | -349 to 195 | 6/16 | -0.08 | 0 → 0 | Inconclusive |
+| Agent 3 · G1 → G2 | primary | 788 | 409 to 1,202 | 338 to 1,304 | 13/16 | -0.12 | 2 → 2 | Positive |
+| Agent 3 · G2 → G3 | primary | 1,702 | 1,010 to 2,412 | 867 to 2,582 | 13/16 | -0.53 | 2 → 1 | Positive |
+| Agent 3 · G1 → G3 | exploratory | 2,490 | 1,600 to 3,417 | — | 15/16 | -0.66 | 2 → 1 | Exploratory |
+
+![Paired effects](figures/matched-effects.png)
+
+Blue lines are 95% intervals. Gray extensions show the adjusted primary intervals. [SVG](figures/matched-effects.svg)
 
 <!-- END GENERATED RESULTS -->
 

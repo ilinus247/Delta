@@ -114,7 +114,6 @@ No additional model requests were initiated for this documentation.
 
 <!-- BEGIN GENERATED RESULTS -->
 
-The version-effect analysis and V1 release tag remain pending until the new
-320-match comparison archive is complete and verified.
+The sealed comparison completed all 320 matches across 16 independent scenarios. See the [paired study](research/cross-generation/REPORT.md). The private archive retains match results, trajectories, frozen-source copies and the exact Docker image export.
 
 <!-- END GENERATED RESULTS -->

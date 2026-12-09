@@ -1,32 +1,38 @@
 # Implementation status
 
-- [x] Inspect workspace, Python, Git remote, and container runtime.
-- [ ] Implement world, simultaneous economy, observations, scoring, and reference strategies.
-- [ ] Run balance matrix, document results, and version the environment.
-- [ ] Implement strategy protocol, development SDK, isolated workspace and match execution.
-- [ ] Implement OpenAI tool loop, persistent budgets, submission snapshots, and recovery.
-- [ ] Implement generation orchestration, private scenarios, tournaments, feedback, and archives.
-- [ ] Implement spectator controls, arena, replay, charts, and research artifacts.
-- [ ] Validate game invariants, accounting, sandbox probes, replay, API, and full dry experiment.
-- [ ] Complete launch and administrator instructions and publish milestones.
+## Checklist
 
-Python 3.12 is available in the existing workspace virtual environment. Docker CLI and daemon
-are absent. GitHub CLI reports an invalid credential, and the existing origin could not resolve
-from the shell. Keep the staged IDE files intact until Git handling has been verified.
-No paid requests authorized.
+- [x] Inspect the working tree, Python, Docker, and the GitHub remote.
+- [x] Implement The Frontier world, economy, shared turn resolution, observations, and scoring.
+- [x] Implement reference strategy families, run a balance matrix, profile headless execution, and version the rules.
+- [x] Implement the public development SDK and separate isolated research and match runtimes.
+- [x] Implement the OpenAI tool loop, journaling, context retention, persistent budgets, and submission recovery.
+- [x] Implement multi-generation scheduling, feedback, freeze/hashing, private final scenarios, and archives.
+- [x] Implement replay, arena visualization, research artifacts, tournament reports, and experiment controls.
+- [x] Verify simulator behavior, accounting, sandbox probes, OpenAI wire shape, and isolated mock orchestration.
+- [x] Test the dashboard through its real HTTP server with Playwright and headless Chrome.
+- [x] Provide launch commands and separate researcher and operator documentation.
 
-## Milestone updates
+## Observed verification
 
-- The reference balance matrix completed 128 full-length matches across four rosters and
-  eight seed groups each. The environment retained the requested headline defaults. See
-  [balance evidence](docs/BALANCE.md).
-- The existing GitHub origin was verified private, and the simulator milestone was pushed.
-  Docker Desktop was restarted after its socket disappeared. Linux Docker 29.10.1 is working.
-- Both Docker images and the official OpenAI SDK are installed. The command-line dry run
-  completed four isolated mock agents, two generations, feedback and held-out evaluation.
-  One archived fixture is under `.delta/`. No paid requests were sent.
-- The simulator, isolated runtime, journaled OpenAI adapter, ledger, orchestration, dashboard,
-  and archive controls have been implemented. The first full test suite passed 25 tests,
-  including actual Docker isolation and official SDK mock-transport tests.
-- Current priority is completing browser acceptance, the final repeat of validation after
-  changes, and verifying the published commit tree.
+- Docker Desktop reported Linux Docker 29.10.1 after restarting the app to restore its missing socket. The research and competition images built on Apple Silicon.
+- The deterministic reference matrix ran 128 × 500-turn matches. Results, position effects, and limits are in [the balance report](docs/BALANCE.md). A profiled 500-turn reference match took about 2.04 seconds under cProfile. Reference decisions and observation construction were the largest measured costs.
+- `DELTA_DOCKER_TESTS=1 python -m unittest discover -s tests -v` passed 25 tests. The Docker probes attempted denied reads, SDK writes, secret/environment access, networking, process and disk exhaustion, memory exhaustion, timeouts, malformed strategy responses, and across-match persistence. Loopback HTTP and OpenAI SDK tests used real transports with an offline API fixture.
+- `./launch dry` completed an isolated four-agent, two-generation run with feedback and an independent final match. The browser integration additionally exercised paid authorization gating, duplicate launch handling, pause/resume, stop/restart, replay, workspace artifacts, offline recovery, and frozen historical comparison. The browser test checks completed output and zero mock API costs.
+- No OpenAI endpoint was contacted and no API credits were spent. The API adapter was exercised through the official SDK with an in-process transport.
+- GitHub authenticated with elevated network access, and the existing origin was verified private. Local permission restrictions on Git metadata changes and the Docker socket required escalated tool execution. The existing staged JetBrains files were excluded from project commits.
+
+## Architecture decisions
+
+- Use two Docker images with bounded tmpfs and a narrow JSON Lines match protocol. Strategy code never loads in the trusted evaluator. Snapshots, rather than host mounts, provide persistent workspaces.
+- Reserve the documented full context ceiling plus maximum output at worst-case configured rates. This deliberately reduces budget utilization near the cap in exchange for an upper bound independent of tokenizer estimates.
+- Use explicit private seed banks, seed rotations, seed-level bootstrap intervals, and terminal net worth as the primary tournament measure.
+- Keep the spectator bound to loopback and default archives outside the repository and OneDrive.
+- Preserve replay frames separately from compact chart trajectories. Keep researcher feedback scoped to the receiving seat.
+- Reuse the existing private repository. Maintain milestone commits on main.
+
+## Limits and next validation
+
+Paid model availability, output quality, and actual billing remain unverified until a user-authorized smoke test. Deployment does not establish that arbitrary Python obeys the classical-algorithm rule. Inspect frozen source and artifacts to audit that rule. Docker isolation has residual runtime and shared-host risks. Reference experiments show variation across lineups and scenarios, but do not establish equilibrium, absence of dominant strategies, or strong balance for every infrastructure investment.
+
+To resume verification, run `uv sync`, `./launch build`, and `./launch`. Use **Load short dry-run settings** in the dashboard or run `./launch dry` while the dashboard is stopped. See [Operations](docs/OPERATIONS.md) for the test commands and recovery behavior.

@@ -25,7 +25,7 @@ Workers have base cargo 20. Equipment levels increment to two. Cargo levels add 
 
 ## Organization decisions
 
-- **hire** deploys a worker at HQ after the configured hiring duration. Pending hires count toward the fleet cap.
+- **hire** deploys a worker after the configured hiring duration. Optional pos selects an operational own outpost, otherwise deployment is at HQ. If the outpost has ceased operating at deployment, the hire arrives at HQ. Pending hires count toward the fleet cap. The hiring observation lists due turns and locations.
 - **retire** with worker ID, for an available empty worker. Returns 32% of the hire cost.
 - **upgrade** with worker and upgrade ("cargo", "extraction", "mobility", "vision"). Requires your HQ or an operational own outpost. Levels cost 65 and 125.
 - **construct** with pos and kind ("outpost", "facility", "road", "warehouse", "post"). Requires an available worker standing on a traversable site with no structure, hub or HQ; one asset of any kind per tile. Pay at initiation. Cost/labor/upkeep/storage respectively are outpost 180/5/0.5/60, facility 250/8/1/0, road 80/3/0.15/0, warehouse 120/4/0.3/100, post 350/10/1.5/0. An outpost grants radius-five observations. Health below 0.4 disables road, post, facility and outpost services. Completed storage remains accessible. Facilities do not stack.

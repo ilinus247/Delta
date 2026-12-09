@@ -120,6 +120,7 @@ class Worker:
     target: Pos | None = None
     scout_until: int = 0
     wear: float = 0
+    last_action: str = "wait"
 
 
 @dataclass
@@ -280,7 +281,7 @@ class Frontier:
     def worker_view(self, w):
         return dict(id=w.id, pos=w.pos, stock=dict(w.stock), capacity=self.capacity(w),
                     equipment=dict(w.equipment), busy=max(0, w.due-self.turn),
-                    activity="move" if w.target is not None else "ready",
+                    activity="move" if w.target is not None else w.last_action,
                     destination=w.target, wear=round(w.wear, 3), scout_until=w.scout_until)
 
     def asset_view(self, a):
@@ -328,7 +329,7 @@ class Frontier:
                       hq_stock=dict(o.stock), suspended=o.suspended, obligations=round(o.obligations, 5),
                       workers=[self.worker_view(w) for w in workers], hiring=list(o.hiring),
                       assets=[self.asset_view(a) for a in assets],
-                      opponents=[dict(id=w.id, org=w.org, pos=w.pos, activity="move" if w.target else "present")
+                      opponents=[dict(id=w.id, org=w.org, pos=w.pos, activity="move" if w.target else w.last_action)
                                  for w in self.workers.values() if w.org != org and w.pos in visible],
                       visible_assets=[dict(id=a.id, org=a.org, pos=a.pos, kind=a.kind, work=a.work)
                                       for a in self.assets.values() if a.org != org and a.pos in visible],
@@ -376,9 +377,11 @@ class Frontier:
         worker_id = a.get("worker")
         w = self.workers.get(worker_id) if type(worker_id) is int else None
         if kind == "hire" and not o.suspended:
-            if sum(w.org == org for w in self.workers.values())+len(o.hiring) < self.rules.max_workers:
+            location = self._pos(a.get("pos",o.hq))
+            eligible = location==o.hq or self._outpost(org,location)
+            if eligible and sum(w.org == org for w in self.workers.values())+len(o.hiring) < self.rules.max_workers:
                 if self.charge(org, self.rules.hire_cost):
-                    o.hiring.append(self.turn+self.rules.hire_turns)
+                    o.hiring.append(dict(due=self.turn+self.rules.hire_turns,pos=location))
                     o.stats["investment"] += self.rules.hire_cost
                     self.event("hire", org)
                     return True
@@ -710,11 +713,12 @@ class Frontier:
                 self.event("suspended" if suspended else "recovered",org)
             o.suspended = suspended
             o.stats["suspended_turns"] += int(suspended)
-            for due in o.hiring[:]:
-                if due <= self.turn+1:
-                    w = Worker(self._id(),org,o.hq)
+            for hire in o.hiring[:]:
+                if hire["due"] <= self.turn+1:
+                    location = hire["pos"] if self._outpost(org,hire["pos"]) else o.hq
+                    w = Worker(self._id(),org,location)
                     self.workers[w.id] = w
-                    o.hiring.remove(due)
+                    o.hiring.remove(hire)
 
     def _dynamics(self):
         rng = self.rng["regime"]
@@ -828,6 +832,8 @@ class Frontier:
                     self.event("construction",org,pos=p,asset=building)
                     break
                 self.invalid(org)
+        for w in self.workers.values():
+            w.last_action = actions.get(w.id,{}).get("type","wait")
         self._move(actions)
         self._extract(actions)
         self._transfers(actions)

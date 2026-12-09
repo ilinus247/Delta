@@ -51,6 +51,11 @@ def run_match(rules, seed, roster, factory=None, destination=None, spectator=Non
                     trajectory.write(json_line(dict(turn=state["turn"],
                         worth=[round(x["net_worth"],2) for x in state["scores"]],
                         cash=[round(x["cash"],2) for x in state["scores"]],
+                        inventory=[round(x["inventory"],2) for x in state["scores"]],
+                        fleet=[sum(w["org"]==i for w in state["workers"]) for i in range(len(roster))],
+                        revenue=[round(x["stats"].get("revenue",0),2) for x in state["organizations"]],
+                        cost=[round(sum(x["stats"].get(k,0) for k in ("operating_cost","movement_cost","repairs")),2)
+                              for x in state["organizations"]],
                         events=[dict(kind=e["kind"],turn=state["turn"]) for e in state["events"]
                                 if e["kind"] in ("shock","regime","suspended","built","contested","recovered")]))+"\n")
                 if spectator:

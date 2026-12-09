@@ -1,0 +1,17 @@
+#!/usr/bin/env sh
+set -eu
+cd "$(dirname "$0")"
+if [ "${1:-}" = build ]; then
+  docker build --target strategy -t project-delta-strategy:local .
+  docker build --target research -t project-delta-research:local .
+  exit
+fi
+module=delta.server
+if [ "${1:-}" = dry ]; then
+  module=delta.dry
+  shift
+fi
+if [ -x .venv/bin/python ]; then
+  exec .venv/bin/python -m "$module" "$@"
+fi
+exec python3 -m "$module" "$@"

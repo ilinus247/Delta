@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project Delta · The Frontier</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="logo">Δ</span><span>PROJECT <b>DELTA</b><small>THE FRONTIER</small></span></a>
+  <nav aria-label="Workspace">
+    <button data-view="arena" class="selected">Arena</button>
+    <button data-view="lab">Research lab</button>
+    <button data-view="tournaments">Tournaments</button>
+    <button data-view="settings">Experiment</button>
+  </nav>
+  <label class="archive"><span class="sr">Select experiment</span><select id="archive"></select></label>
+</header>
+<main>
+  <div class="mast"><div><div id="eyebrow">SPECTATOR TERMINAL</div><h1 id="heading">The Frontier</h1></div><div id="status" role="status">Connecting</div></div>
+  <p id="error" hidden role="alert"></p>
+  <section id="arena" class="view">
+    <div class="arena-grid">
+      <article class="panel map-panel">
+        <header class="panel-head"><div><h2>World map</h2><p>Privileged spectator view</p></div>
+          <label><span class="sr">Match</span><select id="match"><option value="">Select a match</option></select></label>
+        </header>
+        <div class="map-wrap"><canvas id="map" width="768" height="768" tabindex="0" aria-label="World map. Click a tile to inspect it."></canvas><span id="map-label"></span></div>
+        <div id="legend"><span>● Biomass</span><span>● Ore</span><span>● Crystals</span><span>H Headquarters</span><span>M Market</span></div>
+        <div class="layers"><label>Layer <select id="layer">
+          <option value="resources">Resources</option><option value="prices">Market profitability</option><option value="risk">Environmental risk</option>
+          <option value="traffic">Congestion</option><option value="assets">Infrastructure</option><option value="visibility">Organization visibility</option>
+          <option value="depletion">Deposit depletion</option><option value="economy">Regional economy</option>
+        </select></label><label>Organization <select id="seat"></select></label></div>
+        <div class="transport">
+          <div><button id="back" aria-label="Previous turn">−1</button><button id="play">Play</button><button id="next" aria-label="Next turn">+1</button><button id="live">Live</button></div>
+          <label class="scrub"><span class="sr">Select turn</span><input id="slider" type="range" min="0" max="0" value="0"></label>
+          <output id="turn">Turn 0</output>
+          <select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value="4" selected>4×</option><option value="12">12×</option><option value="30">30×</option></select>
+        </div>
+      </article>
+      <aside class="arena-side">
+        <article class="panel"><header class="panel-head"><div><h2>Standings</h2><p>Estimated liquidation value at this turn</p></div></header><div id="standings" class="stack empty">Match standings appear here.</div></article>
+        <article class="panel"><header class="panel-head"><h2>Inspector</h2></header><div id="inspect" class="stack empty">Select a tile on the map.</div></article>
+        <article class="panel"><header class="panel-head"><h2>Match events</h2></header><div id="events" class="stack empty">Events appear as play progresses.</div></article>
+      </aside>
+    </div>
+    <article class="panel chart-panel">
+      <header class="panel-head"><div><h2>Economic trajectory</h2><p>Select a point to jump to that turn</p></div>
+      <select id="chart-mode" aria-label="Chart metric"><option value="worth">Net worth</option><option value="cash">Cash</option><option value="inventory">Inventory</option><option value="fleet">Fleet size</option><option value="revenue">Revenue</option><option value="cost">Operating costs</option></select></header>
+      <canvas id="chart" width="1200" height="260" aria-label="Economic performance over time"></canvas>
+    </article>
+  </section>
+  <section id="lab" class="view" hidden>
+    <div class="section-tools"><label>Generation <select id="generation"></select></label></div>
+    <div id="researchers" class="research-grid"></div>
+    <article class="panel" id="source-panel" hidden><header class="panel-head"><h2>Research artifact</h2><select id="source-file" aria-label="Source file"></select></header><pre id="source-code"></pre></article>
+  </section>
+  <section id="tournaments" class="view" hidden>
+    <div id="reports" class="stack"></div>
+    <article class="panel"><header class="panel-head"><div><h2>Historical comparison</h2><p>Use a reference name or g01/agent-1 format per seat.</p></div></header>
+      <form id="comparison" class="form"><label>Roster<input id="roster" value="g01/agent-1, g01/agent-2, adaptive, expansion" required></label>
+        <label>Independent scenarios<input id="compare-seeds" type="number" value="4" min="1" max="32"></label><button class="accent">Run comparison</button></form>
+    </article>
+  </section>
+  <section id="settings" class="view" hidden>
+    <div class="settings-grid">
+      <article class="panel">
+        <header class="panel-head"><div><h2>Experiment setup</h2><p>Configure a fresh isolated run.</p></div></header>
+        <form id="configuration" class="form">
+          <div class="fields">
+            <label>OpenAI model<select id="model"></select></label>
+            <label>Researchers<input id="agents" type="number" value="4" min="2" max="4"></label>
+            <label>Generations<input id="generations" type="number" value="3" min="1" max="30"></label>
+            <label>Per-agent cap per generation, USD<input id="agent-budget" type="number" value="2" min=".01" step=".01"></label>
+            <label>Global cap, USD<input id="global-budget" type="number" value="24" min=".01" step=".01"></label>
+          </div>
+          <details><summary>Game, tournament, and compute settings</summary><textarea id="configuration-json" rows="20" spellcheck="false" aria-label="Advanced settings JSON"></textarea></details>
+          <div class="controls"><button id="fixture" type="button">Load short dry-run settings</button><button class="accent" data-mode="mock">Start dry run</button></div>
+          <div class="paid"><label>Type <strong>AUTHORIZE PAID OPENAI RESEARCH</strong> to enable spending<input id="authorization" autocomplete="off" spellcheck="false"></label><button data-mode="paid">Start paid research</button></div>
+        </form>
+      </article>
+      <article class="panel"><header class="panel-head"><div><h2>Run controls</h2><p>Commands take effect at a safe checkpoint.</p></div></header>
+      <div class="form"><div class="controls" id="run-controls"><button data-action="pause">Pause</button><button data-action="resume">Resume</button><button data-action="stop">Stop</button></div>
+      <button id="recover">Resume selected archive</button><p id="run-info">Select an experiment to inspect its state.</p></div></article>
+    </div>
+  </section>
+</main>
+<footer>PROJECT DELTA <span>Local research and competition</span></footer>
+</body>
+</html>

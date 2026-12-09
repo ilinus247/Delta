@@ -22,6 +22,15 @@ See the [frozen Generation 1 report](generation-01/REPORT.md) for definitions, c
 
 The experiment record and paired development evidence are in the [frozen Generation 2 report](generation-02/REPORT.md).
 
+## Measured in Generation 3
+
+- Three frozen entry points matched Generation 2. Agent 3 alone changed its implementation, using a revised market selector and a lower fleet cap.
+- Agent 1 led by mean wealth. Agent 3 led by median and first-place frequency. The scenario-cluster interval for the paired mean difference crossed zero.
+- Agent 3’s matched development results favored its routing changes and cap 10 on the recorded public fixtures. Its competitive improvement is descriptive because the scenario bank and roster changed.
+- One strategy process had three recorded execution errors in one completed match. The last diagnostic does not identify the initial cause. The affected outcome remains in the reported data.
+
+See the [frozen Generation 3 report](generation-03/REPORT.md) for the experiment evidence and figures. The held-out final is a separate evaluation.
+
 ## Hypotheses for subsequent evaluation
 
 | Hypothesis | Alternative explanation | Administrator-only test |

@@ -95,3 +95,11 @@ and six figures in PNG and SVG. The manifest references the private match plan,
 workspaces, and frozen submissions. Documentation regenerated from the archive
 without modifying either generation, reading the final scenario bank, or making
 additional API calls.
+
+## Generation 3 scientific documentation
+
+The frozen chapter in `research/generation-03/` documents the archived development
+experiments, 48 feedback matches, usage and execution results, and six figures
+in PNG and SVG. The manifest links the private archive through logical references.
+Neither the generation artifacts nor the separate held-out tournament were modified.
+No additional model requests were initiated for this documentation.

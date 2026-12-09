@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "archive_id": "7df540b8ea394d96",
+  "archive_visibility": "administrator only, external to this checkout",
+  "generation": 3,
+  "experiment_started_utc": "2026-12-09T01:03:13.392366+00:00",
+  "generation_completed_utc": "2026-12-09T06:03:50.293847+00:00",
+  "executed_checkout_revision": null,
+  "revision_provenance": "The archive records the Docker image IDs and rules. The launcher checkout revision was not captured at resume.",
+  "environment": "frontier-1.0",
+  "image_ids": {
+    "research": "sha256:ef9ac44bf55d317892b041e40b8e677b0e6f02f347947a2c0a4045cd15bdd49e",
+    "strategy": "sha256:1a96617fc6596524dcf7d7fdf6ec9333759ff1e984a934cbeb5670cb9f9bd94b"
+  },
+  "configuration": {
+    "game": {
+      "size": 32,
+      "players": 4,
+      "turns": 500,
+      "cash": 1000,
+      "workers": 3,
+      "max_workers": 20,
+      "cargo": 20,
+      "hubs": 5,
+      "clusters": 40,
+      "worker_vision": 4,
+      "hq_vision": 6,
+      "upkeep": 1,
+      "overhead": 0.1,
+      "overhead_threshold": 5,
+      "hire_cost": 150,
+      "hire_turns": 4,
+      "extraction": 4,
+      "movement_turns": 1,
+      "scenario": "mixed"
+    },
+    "limits": {
+      "cpus": 1,
+      "memory_mb": 1024,
+      "processes": 48,
+      "disk_mb": 160,
+      "command_seconds": 600,
+      "initialize_seconds": 10,
+      "decision_seconds": 0.35,
+      "strategy_memory_mb": 512
+    },
+    "generations": 3,
+    "feedback_seeds": 12,
+    "final_seeds": 32,
+    "rotations": 4,
+    "final": true,
+    "share_source": false,
+    "agent_budget": 2,
+    "global_budget": 24,
+    "model": "gpt-6-luna",
+    "reasoning": "high",
+    "request_timeout": 90,
+    "output_tokens": 8000,
+    "context_bytes": 240000,
+    "cache": true,
+    "max_requests": 0,
+    "research_seconds": 14400,
+    "research_parallel": 4,
+    "match_parallel": 2
+  },
+  "scenario_schedule": {
+    "plan_sha256": "6d76e143f090d1504059f5e23b31379ebf2d53cf8bd88c1e6b08afc14281423b",
+    "private_plan_ref": "matches/g03/plan.json",
+    "public_labels_by_family": {
+      "mixed": [
+        "s000",
+        "s004",
+        "s008"
+      ],
+      "rugged": [
+        "s001",
+        "s005",
+        "s009"
+      ],
+      "volatile": [
+        "s002",
+        "s006",
+        "s010"
+      ],
+      "scarce": [
+        "s003",
+        "s007",
+        "s011"
+      ]
+    },
+    "exact_seeds": "Retained only in the local administrator match plan. Final seeds were not used or read.",
+    "independent_scenarios": 12,
+    "rotations": 4
+  },
+  "checksums": {
+    "config": "15291dd1bf43a6048311e04bd9503654dae1fe444b80d82d45e98b36da210fa3",
+    "research_dependency_lock_snapshot": "029609ab12949ccd600d427f011ef08151df6038793a61473348da7032d573f6",
+    "strategy_dependency_lock_snapshot": "029609ab12949ccd600d427f011ef08151df6038793a61473348da7032d573f6",
+    "official_aggregate": "427c674570ed0959a6298f2c80b177bd16af9ce7822b26641382d17fdfb99e31"
+  },
+  "instructions_sha256": "f6f9dc1276d1dab9ed905f06211cb1a9c79d31964d1f168255871b004d987eda",
+  "submissions": {
+    "agent-1": {
+      "hash": "638d513bacd1830964df3c4cca73cb0f750bda1f1cec27c0b3bed73f5b49f027",
+      "generation": 3
+    },
+    "agent-2": {
+      "hash": "6b762518072ad58fd5edaa40801e1566e7f2589c3599a5276fb11160393bc551",
+      "generation": 3
+    },
+    "agent-3": {
+      "hash": "6cd6b23f283ab916685fa54afa33e7ec67838754078d7eefe5ed73e7826aeb64",
+      "generation": 3
+    },
+    "agent-4": {
+      "hash": "2932743e2a8ded2df34ad1fb24bc608ee313860f3b2f8e1167fee439265cfee8",
+      "generation": 3
+    }
+  },
+  "archive_local_references": {
+    "config": "config.json",
+    "research_versions": "agent-{i}/g03/",
+    "research_dependency_lock_snapshot": "research-dependencies.txt",
+    "strategy_dependency_lock_snapshot": "strategy-dependencies.txt",
+    "instructions_and_tool_schemas": "agent-{i}/g03/instructions.json",
+    "sealed_submissions": "freeze-03/",
+    "workspace_snapshots": "agent-{i}/g03/workspace.tar",
+    "api_ledger": "budget.sqlite",
+    "sealed_feedback_plan_with_exact_seeds": "matches/g03/plan.json",
+    "terminal_results": "matches/g03/sNNN-rN/result.json",
+    "turn_series": "matches/g03/sNNN-rN/trajectory.jsonl",
+    "full_replay": "matches/g03/sNNN-rN/frames.jsonl",
+    "legal_observation_history": "matches/g03/sNNN-rN/seat-N.jsonl.gz",
+    "official_aggregate": "matches/g03/report.json"
+  },
+  "audit": {
+    "audited_generation": 3,
+    "matches": 48,
+    "independent_scenarios": 12,
+    "submissions": 4,
+    "api_requests": 187
+  },
+  "figure_sha256": {
+    "environmental-families.png": "aecbb1fe2ac84166eeda73ee004852c497344978f095f63e1ef666023b920930",
+    "environmental-families.svg": "d76da258b9731e87c3edf108b627a3c6dc994ffeeb3c31320802636c1c814975",
+    "match-trajectories.png": "fc366758cc7fc5c31ac623f8a5aac17ad1b6f3b8561434ad1595ea6d05de0469",
+    "match-trajectories.svg": "cf82b0e85fdfac6f6504ea662cf6a9968d2d37d5b9e54ab02afe6e1fb1512b35",
+    "operational-efficiency.png": "55aa9a54e6172a5090d53a58b6ee7befcfca26f611a53febde7d6d983988f7cb",
+    "operational-efficiency.svg": "e66d33e14668414c915c8d3962d3f5b5a2e1c29edd312b620edab018c81faa5c",
+    "paired-comparisons.png": "f8ac7f02dce81c8e149abad95cbb1efb2494488bd459a3cb859d016503b8785d",
+    "paired-comparisons.svg": "479237795e4f8fb2f05b075920946d03453e91c2f44dd87b2fcd153fd944c403",
+    "research-resources.png": "163db49dfe25c9e60172b161ca1b77f050225cbcd592094040424160c36c83c3",
+    "research-resources.svg": "1a3ea1172549e2ea856992a0f5cb65a93d929d19b0a6e9a45528ae9f36b1f566",
+    "terminal-net-worth.png": "5f0b493d3e238e9c431d1e1b4a40b641d77a191f480cd44da7580c9b44ad6a84",
+    "terminal-net-worth.svg": "4c7a72005ca4743ab9600e418945ac416488e5af37ca0665de1535fb269a9670"
+  }
+}

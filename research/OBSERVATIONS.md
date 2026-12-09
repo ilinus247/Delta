@@ -12,6 +12,16 @@
 
 See the [frozen Generation 1 report](generation-01/REPORT.md) for definitions, counts, intervals, and figures.
 
+## Measured in Generation 2
+
+- The two retained policies also earned higher mean net worth on the new scenario bank. The ranking was unchanged. Cross-generation differences combine roster, scenario and policy changes.
+- Agent 2’s moderate occupancy penalty won its paired public development comparisons. Agent 3 dropped the proximity expansion trigger after heterogeneous fixture results and prior feedback. Its median and terminal suspension count improved descriptively.
+- Agent 1’s avoidance ablation reduced contested extraction frequency and lowered terminal net worth in all four of its recorded fixtures. Fewer shared contests did not translate to higher wealth in those tests.
+- All researchers stopped voluntarily after five to seven minutes. The shorter continuation and lower expenditure describe this run. They cannot establish whether prior feedback increased research efficiency.
+- Testing the occupancy and fleet changes against their immediate frozen predecessors, under matched scenarios, starting seats and rosters, remains an administrator-only follow-up.
+
+The experiment record and paired development evidence are in the [frozen Generation 2 report](generation-02/REPORT.md).
+
 ## Hypotheses for subsequent evaluation
 
 | Hypothesis | Alternative explanation | Administrator-only test |

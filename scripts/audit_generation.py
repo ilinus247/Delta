@@ -44,12 +44,12 @@ def statuses(path,generation):
                 booked=sum(r["cost"] for r in rows)/UNIT)
 
 
-def verify(path,generation,research_cap):
+def verify(path,generation,research_cap,*,allow_later=False):
     stage = path/"matches"/f"g{generation:02}"
     meta = read(path/"config.json")["config"]
     rows = ledger(path/"budget.sqlite")
     approved = [r for r in rows if r["generation"]==generation]
-    if any(r["generation"]>generation for r in rows):
+    if not allow_later and any(r["generation"]>generation for r in rows):
         raise ValueError("API ledger contains requests beyond the audited generation")
     if sum(r["cost"] for r in approved)>round(research_cap*UNIT):
         raise ValueError("Booked generation cost exceeds authorized cap")

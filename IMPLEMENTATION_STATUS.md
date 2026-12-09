@@ -85,3 +85,13 @@ The platform is paused at the generation 2 gate.
 
 This documentation pass did not change Generation 1 artifacts or results, issue
 OpenAI requests, or start Generation 2.
+
+## Generation 2 scientific documentation
+
+Generation 2 completed 48 matches and stopped at the Generation 3 authorization
+gate. The frozen report in `research/generation-02/` documents the four research
+programs, paired public-fixture experiments, full tournament and API aggregates,
+and six figures in PNG and SVG. The manifest references the private match plan,
+workspaces, and frozen submissions. Documentation regenerated from the archive
+without modifying either generation, reading the final scenario bank, or making
+additional API calls.

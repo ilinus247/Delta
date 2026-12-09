@@ -34,7 +34,7 @@ The frozen report can be refreshed against the read-only archive, without launch
 
 ```sh
 uv sync --extra analysis
-PYTHONPATH=. .venv/bin/python scripts/generate_generation_report.py /private/path/to/archive
+PYTHONPATH=. .venv/bin/python scripts/generate_generation_report.py /private/path/to/archive --generation 2
 ```
 
 Use Python 3.12 or newer and Matplotlib 3.10.3. The generator compares recomputed results to the recorded official aggregate, verifies ledger entries and content hashes, and reads trajectories and event frames. Only derived reports and figures are written to the selected output directory. The generation manifest identifies the evaluator checkout, images, rule settings, exact-seed local references and checksums. It omits actual private seeds and restricted contents. To reproduce matches, use the sealed match plan, matching image IDs and exact frozen artifacts in an administrator environment. Do not run a candidate outside its isolated strategy container.

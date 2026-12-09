@@ -1,4 +1,4 @@
-"""Generate publishable aggregates from Generation 1 without exporting private records."""
+"""Generate publishable aggregates from a completed generation without exporting private records."""
 from argparse import ArgumentParser
 from collections import Counter, defaultdict
 from dataclasses import asdict
@@ -89,21 +89,22 @@ def study(directory, rows, samples):
                 submitted_versions=sum(p.stem != "workspace" for p in directory.glob("*.tar")))
 
 
-def aggregate(archive):
-    verification = verify(archive, 1, 8)
+def aggregate(archive, generation=1):
+    stage = f"g{generation:02}"
+    verification = verify(archive, generation, 8, allow_later=True)
     meta = read(archive/"config.json")
-    phase = archive/"matches"/"g01"
+    phase = archive/"matches"/stage
     paths = sorted(phase.glob("s*/result.json"))
     outcomes = [read(p) for p in paths]
     evaluation = report(outcomes)
     if evaluation != {k: v for k, v in read(phase/"report.json").items() if k != "scheduled"}:
         raise ValueError("Recomputed result disagrees with the sealed report")
     rows = ledger(archive/"budget.sqlite")
-    monitor = list(lines(archive/"control-monitor-g01.jsonl"))
+    monitor = list(lines(archive/f"control-monitor-{stage}.jsonl"))
     participants = {}
     for agent in AGENTS:
-        participants[agent] = study(archive/agent/"g01",
-            [r for r in rows if r["agent"] == agent and r["generation"] == 1],
+        participants[agent] = study(archive/agent/stage,
+            [r for r in rows if r["agent"] == agent and r["generation"] == generation],
             [sample["agents"][agent]["resources"] for sample in monitor])
     by_agent = {a: [] for a in AGENTS}
     by_seed = defaultdict(list)
@@ -136,32 +137,33 @@ def aggregate(archive):
                     markets[resource, side] += 1
     plan = read(phase/"plan.json")
     artifacts = {
-        "config": "config.json", "research_versions": "agent-{i}/g01/",
+        "config": "config.json", "research_versions": f"agent-{{i}}/{stage}/",
         "research_dependency_lock_snapshot": "research-dependencies.txt",
         "strategy_dependency_lock_snapshot": "strategy-dependencies.txt",
-        "instructions_and_tool_schemas": "agent-{i}/g01/instructions.json",
-        "sealed_submissions": "freeze-01/", "workspace_snapshots": "agent-{i}/g01/workspace.tar",
-        "api_ledger": "budget.sqlite", "monitor": "control-monitor-g01.jsonl",
-        "sealed_feedback_plan_with_exact_seeds": "matches/g01/plan.json",
-        "terminal_results": "matches/g01/sNNN-rN/result.json",
-        "turn_series": "matches/g01/sNNN-rN/trajectory.jsonl",
-        "full_replay": "matches/g01/sNNN-rN/frames.jsonl",
-        "legal_observation_history": "matches/g01/sNNN-rN/seat-N.jsonl.gz",
-        "official_aggregate": "matches/g01/report.json",
+        "instructions_and_tool_schemas": f"agent-{{i}}/{stage}/instructions.json",
+        "sealed_submissions": f"freeze-{generation:02}/", "workspace_snapshots": f"agent-{{i}}/{stage}/workspace.tar",
+        "api_ledger": "budget.sqlite", "monitor": f"control-monitor-{stage}.jsonl",
+        "sealed_feedback_plan_with_exact_seeds": f"matches/{stage}/plan.json",
+        "terminal_results": f"matches/{stage}/sNNN-rN/result.json",
+        "turn_series": f"matches/{stage}/sNNN-rN/trajectory.jsonl",
+        "full_replay": f"matches/{stage}/sNNN-rN/frames.jsonl",
+        "legal_observation_history": f"matches/{stage}/sNNN-rN/seat-N.jsonl.gz",
+        "official_aggregate": f"matches/{stage}/report.json",
     }
     smoke = archive.parent/"smoke-tests"/"first-api-smoke"
-    smoke_rows = ledger(smoke/"budget.sqlite")
+    smoke_rows = ledger(smoke/"budget.sqlite") if generation == 1 else []
     smoke_usage = read(smoke/"session"/"telemetry.json")
     smoke_status = read(smoke/"result.json")
     manifest = {
         "schema_version": 1,
         "archive_id": archive.name,
         "archive_visibility": "administrator only, external to this checkout",
-        "generation": 1,
+        "generation": generation,
         "experiment_started_utc": datetime.fromtimestamp(meta["created"], timezone.utc).isoformat(),
-        "generation_completed_utc": datetime.fromtimestamp(read(archive/"generation-01.json")["completed"], timezone.utc).isoformat(),
-        "executed_checkout_revision": REVISION,
-        "revision_provenance": "Launch verification matched this checkout. Archive contains independently recorded image IDs and rules.",
+        "generation_completed_utc": datetime.fromtimestamp(read(archive/f"generation-{generation:02}.json")["completed"], timezone.utc).isoformat(),
+        "executed_checkout_revision": REVISION if generation == 1 else None,
+        "revision_provenance": ("Launch verification matched this checkout. Archive contains independently recorded image IDs and rules."
+                                if generation == 1 else "The archive records the Docker image IDs and rules. The launcher checkout revision was not captured at resume."),
         "environment": meta["environment"],
         "image_ids": meta["images"],
         "configuration": asdict(Config.parse(meta["config"])),
@@ -178,11 +180,15 @@ def aggregate(archive):
         },
         "checksums": {key: digest(archive/artifacts[key]) for key in (
             "config", "research_dependency_lock_snapshot", "strategy_dependency_lock_snapshot", "official_aggregate")},
-        "instructions_sha256": digest(archive/"agent-1/g01/instructions.json"),
-        "submissions": read(archive/"freeze-01/manifest.json"),
+        "instructions_sha256": digest(archive/"agent-1"/stage/"instructions.json"),
+        "submissions": read(archive/f"freeze-{generation:02}"/"manifest.json"),
         "archive_local_references": artifacts,
         "audit": verification,
     }
+    if generation != 1:
+        del manifest["smoke"]
+    if not monitor:
+        manifest["archive_local_references"].pop("monitor")
     return (evaluation, by_agent, by_seed, trajectory, participants, events, markets,
             sale_units, finish_flags, manifest, smoke_usage)
 
@@ -199,10 +205,11 @@ def numbers(data):
     cash = lambda amount: f"${amount/NANO:.9f}"
     tot = lambda key: sum(r.get(key, 0) for r in participants.values())
     blocks = []
+    n_matches = evaluation["matches"]
     blocks.append("### Standings\n\n"+table(
         ["Researcher","Mean","95% interval","Median","Mean rank","Firsts","10th pct.","Min","Max","Suspended at end","Negative"],
         [[r["name"],fmt(r["mean"])," to ".join(map(fmt,r["confidence"])),fmt(r["median"]),f'{r["rank"]:.2f}',
-          f'{flags[r["name"],"first"]}/48',fmt(r["lower_tail"]),fmt(r["worst"]),
+          f'{flags[r["name"],"first"]}/{n_matches}',fmt(r["lower_tail"]),fmt(r["worst"]),
           fmt(max(x["net_worth"] for x in by_agent[r["name"]])),flags[r["name"],"suspended"],flags[r["name"],"negative"]]
          for r in evaluation["ranking"]]))
     blocks.append("### Paired scenario comparisons\n\n"+table(["A","B","Mean A − B","95% interval","A finished ahead"],
@@ -230,7 +237,7 @@ def numbers(data):
         +"\n\nThese are per-match means. Costs are recorded counters, so the columns do not constitute a cash-flow reconciliation. Execution errors were zero for every strategy.")
     blocks.append(table(["Researcher","Biomass sold","Ore sold","Crystals sold","Extracted units / worker-turn",
                           "Contested extraction involvements"],
-                        [[r["name"],*(fmt(sales[r["name"]]["sell", k]/48) for k in ("biomass","ore","crystals")),
+                        [[r["name"],*(fmt(sales[r["name"]]["sell", k]/n_matches) for k in ("biomass","ore","crystals")),
                           f'{r["extraction_per_worker_turn"]:.3f}',f'{r["metrics"].get("contested_extractions",0):.1f}']
                           for r in evaluation["ranking"]]))
     checkpoints = (0, 100, 250, 400, 500)
@@ -245,14 +252,17 @@ def numbers(data):
         [[a,*(f"{v.get(k,0):,}" for k in ("requests","input","output","reasoning","cache_read","cache_write")),
          cash(v["settled"]),f'{v["seconds"]:,}',f'{v["cpu_seconds"]:,.1f}',f'{v["peak_sample_mib"]:.1f}']
          for a,v in participants.items()]))
-    blocks.append(f'Research totals were **{tot("requests"):,} calls**, **{tot("input"):,} input tokens** and '
+    usage_summary = (f'Research totals were **{tot("requests"):,} calls**, **{tot("input"):,} input tokens** and '
                   f'**{tot("output"):,} output tokens**, including {tot("reasoning"):,} reasoning tokens. '
                   f'Cache reads were **{tot("cache_read"):,} ({tot("cache_read")/tot("input"):.1%})** of input and '
-                  f'cache writes were {tot("cache_write"):,}. Research cost **{cash(tot("settled"))}**. '
-                  f'The separate smoke cost **{cash(manifest["smoke"]["settled_nano_usd"])}** for '
+                  f'cache writes were {tot("cache_write"):,}. Research cost **{cash(tot("settled"))}**. ')
+    if "smoke" in manifest:
+        usage_summary += (f'The separate smoke cost **{cash(manifest["smoke"]["settled_nano_usd"])}** for '
                   f'{smoke["requests"]} calls, {smoke["input"]:,} input and {smoke["output"]:,} output tokens. '
-                  f'Combined cost was **{cash(tot("settled")+manifest["smoke"]["settled_nano_usd"])}**. '
-                  'No reservations remained unresolved. These amounts price provider-reported usage under the archived rate schedule.')
+                  f'Combined cost was **{cash(tot("settled")+manifest["smoke"]["settled_nano_usd"])}**. ')
+    held = tot("held")
+    reservation_summary = f"Unresolved reservations totaled {cash(held)}." if held else "No reservations remained unresolved."
+    blocks.append(usage_summary+reservation_summary+" These amounts price provider-reported usage under the archived rate schedule.")
     blocks.append(table(["Researcher","Shell calls","Distinct named strategies","Standalone result JSONs","Validated tar versions","Stop"],
         [[a,v["tool_calls"].get("shell",0),v["named_candidates"],v["standalone_game_results"],v["submitted_versions"],v["stop"]]
          for a,v in participants.items()]))
@@ -272,14 +282,14 @@ def figures(data, destination):
     import matplotlib.pyplot as plt
     import numpy as np
     from matplotlib.ticker import StrMethodFormatter
-    evaluation, by_agent, by_seed, trajectory, participants, *_ = data
+    evaluation, by_agent, by_seed, trajectory, participants, *_, manifest, _ = data
     destination.mkdir(parents=True, exist_ok=True)
     mpl.rcParams.update({
         "font.family": "DejaVu Sans", "font.size": 9, "axes.titlesize": 11, "axes.labelsize": 9,
         "axes.spines.top": False, "axes.spines.right": False, "axes.axisbelow": True,
         "axes.labelcolor": "#263247", "text.color": "#202A3B", "axes.edgecolor": "#BEC6D1",
         "xtick.color": "#344454", "ytick.color": "#344454", "grid.color": "#DFE4EB",
-        "svg.hashsalt": "project-delta-generation-01",
+        "svg.hashsalt": f'project-delta-generation-{manifest["generation"]:02}',
     })
     axis_format = StrMethodFormatter("{x:,.0f}")
     colors = dict(zip(AGENTS, COLORS))
@@ -308,7 +318,7 @@ def figures(data, destination):
         axs[1].errorbar(r["mean"],i,xerr=[[r["mean"]-lo],[hi-r["mean"]]],fmt="o",
                         color=colors[a],elinewidth=2,capsize=4)
     axs[0].set(xticks=range(1,5),xticklabels=list(map(display,order)),ylabel="Terminal net worth (credits)",
-               title="A   Match distribution · 48 per researcher")
+               title=f'A   Match distribution · {evaluation["matches"]} per researcher')
     axs[0].yaxis.set_major_formatter(axis_format)
     axs[0].grid(axis="y")
     axs[1].set(yticks=range(1,5),yticklabels=list(map(display,order)),xlabel="Mean net worth (credits)",
@@ -391,7 +401,8 @@ def figures(data, destination):
     for i,(metric,label) in enumerate((("seconds","Research wall"),("cpu_seconds","Cgroup CPU"))):
         axs[0].bar(x+(i-.5)*.34,[participants[a][metric]/60 for a in AGENTS],width=.31,
                    color=("#94A8B8","#006A91")[i],label=label)
-    axs[0].legend(frameon=False)
+    resource_legend = {"loc": "upper left"} if manifest["generation"] > 1 else {}
+    axs[0].legend(frameon=False, **resource_legend)
     axs[0].set(ylabel="Minutes",title="A   Wall and CPU time")
     base=np.zeros(4)
     for label,key,color in (("Cache reads","cache_read","#377B94"),("Cache writes","cache_write","#D79738"),
@@ -400,7 +411,7 @@ def figures(data, destination):
                        if key=="ordinary" else participants[a][key])/1000 for a in AGENTS])
         axs[1].bar(x,vals,bottom=base,label=label,color=color)
         base+=vals
-    axs[1].legend(frameon=False)
+    axs[1].legend(frameon=False, **resource_legend)
     axs[1].set(ylabel="Input tokens (thousands)",title="B   Input billing classes")
     for ax in axs:
         ax.set(xticks=x,xticklabels=["A1","A2","A3","A4"])
@@ -411,10 +422,11 @@ def figures(data, destination):
 def main():
     parser=ArgumentParser(description=__doc__)
     parser.add_argument("archive",type=Path,help="Private administrator archive directory")
-    parser.add_argument("--output",type=Path,default=Path("research/generation-01"))
+    parser.add_argument("--generation",type=int,choices=range(1,4),default=1)
+    parser.add_argument("--output",type=Path)
     args=parser.parse_args()
     archive = args.archive.resolve()
-    destination = args.output.resolve()
+    destination = (args.output or Path(f"research/generation-{args.generation:02}")).resolve()
     if destination.is_relative_to(archive):
         parser.error("Place derived reports outside the read-only experiment archive")
     start = "<!-- BEGIN GENERATED RESULTS -->"
@@ -424,7 +436,7 @@ def main():
     if previous is not None and (previous.count(start)!=1 or previous.count(end)!=1 or
                                  previous.index(start)>=previous.index(end)):
         parser.error("Existing report does not have exactly one ordered pair of generation markers")
-    data = aggregate(archive)
+    data = aggregate(archive,args.generation)
     destination.mkdir(parents=True,exist_ok=True)
     figures(data,destination/"figures")
     manifest = data[-2]

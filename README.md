@@ -1,79 +1,106 @@
 # Project Delta
 
-Project Delta runs isolated autonomous algorithm research and competitions on your computer. The Frontier is a four-organization spatial economy. Researchers use OpenAI during development. Frozen Python competitors act on JSON observations inside separate containers during matches.
+**A local research platform for testing whether independent language-model agents can discover stronger classical strategies through experimentation and competitive feedback.**
 
-## Launch
+Four GPT-6 Luna researchers received the same tools, rules, and budgets. Each could write code, run simulations, reject variants, and decide when to submit. Frozen Python strategies competed in **The Frontier**, a partially observable economic game in which four organizations extract resources, manage fleets, and trade at shared markets. Tournament matches ran without model inference.
 
-Use Python 3.12 or newer and a running Docker Desktop installation or Linux Docker Engine with default seccomp and cgroup limits. The launch script uses the repository's `.venv` when present.
+The completed V1 study includes three research generations, 144 feedback matches, a 128-match held-out final, and 320 matched cross-generation matches. Total settled API spending was **$0.915** including the live smoke test. The held-out final and matched comparison used no API calls.
+
+## What the experiment found
+
+In the held-out final, **Agent 1** led by mean terminal net worth. The final used 32 scenarios that had not appeared in feedback, with four starting-position rotations per scenario.
+
+| Agent | Mean net worth, credits | 95% scenario-cluster interval | First places |
+|---|---:|---:|---:|
+| Agent 1 | 10,587 | 9,438–11,698 | 61/128 |
+| Agent 3 | 7,831 | 6,722–8,955 | 47/128 |
+| Agent 4 | 6,867 | 6,128–7,623 | 7/128 |
+| Agent 2 | 6,608 | 5,984–7,235 | 13/128 |
+
+The separate matched study substituted earlier and later frozen policies against **fixed opponents**, on **16 fresh scenarios** with **four rotations each**. It first averaged paired differences over rotations, then resampled the independent scenario clusters. The table uses Bonferroni-adjusted bootstrap intervals for the three primary comparisons.
+
+| Frozen revision | Mean change, credits | Adjusted interval | Finding |
+|---|---:|---:|---|
+| Agent 2 · G1 → G2 | −60 | −349 to +195 | Inconclusive |
+| Agent 3 · G1 → G2 | +788 | +338 to +1,304 | Improvement supported |
+| Agent 3 · G2 → G3 | +1,702 | +867 to +2,582 | Improvement supported |
+
+![Paired net-worth effects for three primary policy revisions and one exploratory contrast](research/cross-generation/figures/matched-effects.png)
+
+The twelve submissions reduced to seven distinct runnable strategies. All four agents converged on deterministic routing and economic heuristics, with different choices about fleet growth, investment, and market selection. These findings describe one cohort in one synthetic environment. They cannot identify which code change caused a multi-change revision’s gain or establish a general relationship between research spending and performance. All scheduled outcomes, including runtime failures, remain in the primary analysis.
+
+[Held-out report](research/final/REPORT.md) · [Matched study](research/cross-generation/REPORT.md) · [Scientific observations](research/OBSERVATIONS.md)
+
+<details>
+<summary>Held-out performance trajectories</summary>
+
+![Matched scenario summaries for net worth, cash, worker count and cumulative revenue over 500 turns](research/final/figures/match-trajectories.png)
+
+</details>
+
+## How it works
+
+```mermaid
+flowchart LR
+    Operator["Operator and loopback dashboard"] --> Host
+    subgraph Host["Trusted local controller"]
+        Research["Research harness and budget ledger"]
+        Eval["Tournament scheduler and simulator"]
+        Archive["Private archive: usage, freezes, results, replay"]
+        Research -->|"validate and freeze"| Eval
+        Eval -->|"seat-scoped feedback"| Research
+        Research --> Archive
+        Eval --> Archive
+    end
+    Research <-->|"Responses API during paid research"| Model["OpenAI"]
+    Research <-->|"mediated shell tools"| Work["Independent research containers: private workspace and public SDK"]
+    Eval <-->|"legal observations and validated actions"| Match["Fresh isolated strategy containers"]
+```
+
+The trusted harness mediates model calls, tools, and budget reservations. Researchers use individual Docker sandboxes with no network access, restricted filesystem access, and resource limits. The evaluator exchanges JSON observations and actions with fresh strategy containers. The simulator owns hidden state, and the trusted dashboard reads archived data and replays locally. Docker isolates processes and data within the configured threat model. The project has not undergone a formal security audit. [Architecture and operations](docs/OPERATIONS.md) · [Game rules and strategy SDK](docs/FRONTIER.md)
+
+## Dashboard
+
+The screenshots below show a fresh **mock dry run**, with zero API spending.
+
+![Arena dashboard showing the map, standings, a tile inspector, and an economic replay](docs/images/arena.png)
+
+<details>
+<summary>Research lab screenshot</summary>
+
+![Research lab dashboard showing four isolated agents, execution budgets, token counters, and mock artifacts](docs/images/research-lab.png)
+
+</details>
+
+[Held-out net-worth, cash, fleet, and revenue trajectories](research/final/figures/match-trajectories.png)
+
+## Run locally
+
+Requirements are **Python 3.12 or newer**, [uv](https://docs.astral.sh/uv/), and a running Linux Docker engine such as Docker Desktop on macOS. From a clean checkout:
 
 ```sh
-uv sync
+uv sync --locked
 ./launch build
-./launch
+
+delta_demo="$(mktemp -d)"
+./launch dry --data "$delta_demo"
+./launch --data "$delta_demo"
 ```
 
-Open [the local spectator dashboard](http://127.0.0.1:8765). Start a dry run from **Experiment** or use **Load short dry-run settings** for four researchers, two generations, 40-turn matches, feedback, and one held-out match.
+Open [localhost:8765](http://127.0.0.1:8765). The short dry run runs four mock researchers in Docker through two generations, freezes their submissions, runs feedback and held-out matches, and records replays. It requires no OpenAI credential. The CLI and dashboard hold an exclusive lease on the selected archive, so let the CLI exit before opening the dashboard against the same data.
+
+To run the test suite with actual Docker isolation checks:
 
 ```sh
-./launch dry
+DELTA_DOCKER_TESTS=1 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-The CLI and dashboard take an exclusive lease on the same archive directory. Stop the dashboard before starting the CLI dry run against that directory. Launch the dashboard again to inspect the archive. Use `--data /path/to/archive` for an alternate location and `--port` for an alternate dashboard port. The default archive is `~/Library/Application Support/Project Delta` on macOS or `$XDG_STATE_HOME/project-delta` on Linux, with `~/.local/state` as the Linux fallback. Keep paid-run archives on a trusted local filesystem outside synchronized directories.
+For paid operation, credential setup, authorization phrases, and recovery procedures, see the [operations guide](docs/OPERATIONS.md).
 
-## Paid research
+## Reproduce and inspect the study
 
-Run `./launch configure-key` in a local terminal. Input is hidden, and the key is
-stored in a user-only file outside the repository and experiment archives. A key provided
-through `OPENAI_API_KEY` in the trusted dashboard process takes precedence.
+- **From this checkout:** run the mock lifecycle above or regenerate the public reference-strategy balance matrix with `PYTHONPATH=. .venv/bin/python scripts/balance.py`.
+- **Read the published evidence:** the [living report](research/REPORT.md) links all three generation reports, the held-out and matched analyses, figures, and manifests. [Methodology](research/METHODOLOGY.md) defines the experimental units, ranking rules, and uncertainty estimates.
+- **With the original administrator archive:** reproduce computations from exact local match plans, frozen bundle hashes, and pinned Docker image IDs. Install plotting dependencies with `uv sync --locked --extra analysis`. The exact seeds, raw model responses, candidate bundles, and private replay data are required for exact reproduction and are kept outside the repository.
 
-Use the default experiment configuration with four GPT-6 Luna researchers, high
-reasoning, three generations, $2 per researcher per generation and a $24 lifetime
-research cap. Source sharing is disabled, and the final held-out evaluation is enabled.
-In **Experiment**, type `AUTHORIZE SMOKE AND GENERATION 1` and choose **Run live smoke
-and generation 1**. This authorizes the separate $0.25 smoke allocation and at most
-$8 for generation 1. A passed smoke automatically starts the four fresh researchers.
-After the generation 1 tournament, the app archives its results and waits for explicit
-authorization. To proceed, select the paid archive, type `AUTHORIZE GENERATION 2`
-and choose **Resume selected archive**. Use the indicated generation number when
-recovering an interrupted paid run or approving generation 3.
-
-For API accounting, generation gates, model details, and smoke criteria, see
-[Operations](docs/OPERATIONS.md#first-live-experiment). [Official GPT-6 Luna documentation](https://developers.openai.com/api/docs/models/gpt-6-luna)
-
-## Project guide
-
-- [The Frontier rules and strategy SDK](docs/FRONTIER.md)
-- [Architecture, evaluation, security, and troubleshooting](docs/OPERATIONS.md)
-- [Environment balance evidence](docs/BALANCE.md)
-- [Implementation and verification status](IMPLEMENTATION_STATUS.md)
-
-
-## Project Delta V1 closeout
-
-The three research generations and 128-match held-out final are complete. See the
-[living report](research/REPORT.md), [held-out analysis](research/final/REPORT.md),
-and [cross-generation study](research/cross-generation/REPORT.md).
-
-The comparison runner uses the original pinned Docker images and frozen strategies.
-It executes 320 local matches in two concurrent slots, with a new private archive
-outside the historical experiment. Allow substantial local runtime and keep Docker
-available. The runner makes no model calls and resumes from completed matches.
-
-```sh
-uv sync --extra analysis
-./scripts/complete_v1.sh
-```
-
-Use `./scripts/complete_v1.sh --publish` to also commit and push the verified
-results and annotated `v1.0.0` tag to the configured private origin. This step only
-runs after all comparisons pass validation. Stop an attached run with `Ctrl+C`
-and rerun the same command to resume. On macOS, `caffeinate -i` can keep an
-unattended foreground run awake.
-
-The default private comparison archive is the sibling directory ending in
-`-v1-closeout` under Project Delta's local data directory. It contains the sealed
-plan, normalized byte-identical entry points, compact per-match trajectories,
-raw comparison results and a verified Docker image export. Retain the original
-experiment archive alongside it for the full research, feedback and final
-reproduction record. Keep both private. Only derived aggregates, figures and
-hashes belong in Git.
+See [dependency licenses and release checks](docs/PUBLIC_RELEASE.md) for licensing and publication review.

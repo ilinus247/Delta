@@ -117,3 +117,18 @@ No additional model requests were initiated for this documentation.
 The sealed comparison completed all 320 matches across 16 independent scenarios. See the [paired study](research/cross-generation/REPORT.md). The private archive retains match results, trajectories, frozen-source copies and the exact Docker image export.
 
 <!-- END GENERATED RESULTS -->
+
+## V1 public-release preparation
+
+The portfolio README now introduces the research question, separates the trusted
+orchestrator from evaluator sandboxes, and reports the held-out and matched
+results, paid expenditure, and statistical limits. Mock screenshots and
+publication figures are included with the checkout.
+
+A fresh clone passed locked installation, Docker image builds, two mock
+generations, 34 tests with Docker probes, and browser acceptance. The audit
+found no stored credentials or exact evaluation seeds. Historical Git metadata
+includes a personal email. The release checklist recommends an owner-approved
+MIT license and a sanitized public snapshot if the historical address should
+stay private. Repository visibility and historical experiment records were
+unchanged.

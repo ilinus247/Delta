@@ -1,0 +1,6 @@
+**
+!delta/
+!delta/*.py
+!docs/
+!docs/FRONTIER.md
+!Dockerfile

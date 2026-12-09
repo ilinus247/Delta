@@ -31,13 +31,14 @@ def run_match(rules, seed, roster, factory=None, destination=None, spectator=Non
     factory = factory or (lambda name: Reference(name))
     game = Frontier(rules,seed)
     stats = [{"errors":0,"calls":0,"seconds":0.} for _ in roster]
-    transitions = []
+    transitions, shift_changes = [], [[] for _ in roster]
     with ExitStack() as stack:
-        frames, histories = None, []
+        frames, trajectory, histories = None, None, []
         if destination:
             destination = Path(destination)
             destination.mkdir(parents=True,exist_ok=True)
             frames = stack.enter_context((destination/"frames.jsonl").open("w",buffering=1,encoding="utf-8"))
+            trajectory = stack.enter_context((destination/"trajectory.jsonl").open("w",buffering=1,encoding="utf-8"))
             for i in range(len(roster)):
                 file = gzip.open(destination/f"seat-{i}.jsonl.gz","wt",encoding="utf-8",compresslevel=1)
                 histories.append(stack.enter_context(file))
@@ -47,6 +48,11 @@ def run_match(rules, seed, roster, factory=None, destination=None, spectator=Non
                 state = game.snapshot(initial)
                 if frames:
                     frames.write(json_line(state)+"\n")
+                    trajectory.write(json_line(dict(turn=state["turn"],
+                        worth=[round(x["net_worth"],2) for x in state["scores"]],
+                        cash=[round(x["cash"],2) for x in state["scores"]],
+                        events=[dict(kind=e["kind"],turn=state["turn"]) for e in state["events"]
+                                if e["kind"] in ("shock","regime","suspended","built","contested","recovered")]))+"\n")
                 if spectator:
                     spectator(state)
         frame(True)
@@ -84,6 +90,11 @@ def run_match(rules, seed, roster, factory=None, destination=None, spectator=Non
                         stats[i]["calls"] += 1
                         stats[i]["seconds"] += perf_counter()-start
             game.step(actions)
+            for when,before in transitions[:]:
+                if turn-when>=10:
+                    for i,o in enumerate(game.orgs):
+                        shift_changes[i].append(o.cash-before[i])
+                    transitions.remove((when,before))
             if any(e["kind"]=="regime" for e in game.events):
                 transitions.append((turn,[o.cash for o in game.orgs]))
             if histories:
@@ -97,10 +108,10 @@ def run_match(rules, seed, roster, factory=None, destination=None, spectator=Non
             worth = scores[i]["net_worth"]
             peers = [s["net_worth"] for s in scores]
             rank = 1+sum(v>worth for v in peers)+(sum(v==worth for v in peers)-1)/2
-            changes = [game.orgs[i].cash-before[i] for turn,before in transitions if rules.turns-turn<=20]
+            changes = shift_changes[i]
             results.append(dict(name=label,seat=i,rank=rank,first=worth==max(peers),**scores[i],
                                 metrics=dict(game.orgs[i].stats), suspended=game.orgs[i].suspended,
-                                execution=stats[i],late_shift_cash=mean(changes) if changes else None))
+                                execution=stats[i],post_regime_cash_change=mean(changes) if changes else None))
         result = dict(seed=seed,family=rules.scenario,rows=results)
         if destination:
             save(destination/"result.json",result)
@@ -146,6 +157,11 @@ def report(matches):
                             lower_tail=worth[int((len(worth)-1)*.1)], worst=worth[0],
                             suspended=mean(r["suspended"] for r in rows), confidence=interval(means,name),
                             families=families, metrics={k:mean(r["metrics"].get(k,0) for r in rows) for k in metric_keys},
+                            extraction_per_worker_turn=sum(
+                                sum(v for k,v in r["metrics"].items() if k.startswith("extracted_"))
+                                for r in rows)/max(1,sum(r["metrics"].get("worker_turns",0) for r in rows)),
+                            post_regime_cash_change=mean(shifts) if (shifts := [
+                                r["post_regime_cash_change"] for r in rows if r.get("post_regime_cash_change") is not None]) else None,
                             execution_errors=sum(r["execution"]["errors"] for r in rows),
                             decision_seconds=mean(r["execution"]["seconds"] for r in rows)))
     pairs = []

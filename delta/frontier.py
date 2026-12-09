@@ -343,7 +343,6 @@ class Frontier:
         if o.cash < amount:
             return False
         o.cash -= amount
-        o.stats["operating_cost"] += amount
         return True
 
     def _stock(self, org, identifier, pos):
@@ -527,6 +526,7 @@ class Frontier:
                     self.invalid(w.org)
                     continue
                 o.obligations += cost
+            o.stats["movement_cost"] += cost
             if toll:
                 self.orgs[road.org].cash += toll
                 self.orgs[road.org].stats["toll_revenue"] += toll
@@ -563,6 +563,8 @@ class Frontier:
             available = min(int(d.amount), max(1,self.rules.extraction*(2 if d.kind=="crystals" else 3)))
             allocated = allocate(requests,available,stream(self.seed,f"extract:{self.turn}:{p}").getrandbits(64))
             if len({self.workers[i].org for i in requests}) > 1:
+                for org in {self.workers[i].org for i in requests}:
+                    self.orgs[org].stats["contested_extractions"] += 1
                 self.event("contested",pos=p,resource=d.kind,quantity=sum(allocated.values()))
             for identifier,q in allocated.items():
                 w = self.workers[identifier]
@@ -671,6 +673,7 @@ class Frontier:
                     w.pos==self.orgs[w.org].hq or self._outpost(w.org,w.pos)
                 ) and w.wear>0 and self.charge(w.org,8):
                     w.wear = max(0,w.wear-.4)
+                    self.orgs[w.org].stats["repairs"] += 8
                 elif asset and asset.org==w.org and asset.pos==w.pos:
                     if kind=="build" and asset.work:
                         asset.work -= 1
@@ -678,6 +681,7 @@ class Frontier:
                             self.event("built",w.org,pos=w.pos,asset=asset.kind)
                     elif kind=="repair" and not asset.work and asset.health<1 and self.charge(w.org,12):
                         asset.health = min(1,asset.health+.22)
+                        self.orgs[w.org].stats["repairs"] += 12
                     else:
                         self.invalid(w.org)
                 else:

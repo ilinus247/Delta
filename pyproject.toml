@@ -5,6 +5,7 @@ requires-python = ">=3.12"
 dependencies = ["openai>=2,<3"]
 
 [project.optional-dependencies]
+analysis = ["matplotlib==3.10.3"]
 browser-test = ["playwright>=1.50,<2"]
 
 [project.scripts]

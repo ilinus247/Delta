@@ -71,3 +71,17 @@ versions, frozen submissions, replay, feedback, and monitoring data. The generat
 verified provider-reported model IDs, token billing, hashes, balancing, trajectory completeness,
 and no requests for generation 2. No private artifacts or scenario seeds are in this repository.
 The platform is paused at the generation 2 gate.
+
+## Generation 1 scientific documentation
+
+- [x] Preserve a frozen Generation 1 chapter, with a separate living experiment report,
+  methodology and hypotheses in `research/`.
+- [x] Generate all aggregate measurements and six publication figures in PNG and SVG
+  from the sealed ledger, 48 matches and all recorded trajectory turns.
+- [x] Record reproducibility metadata, container IDs, submission hashes and local
+  administrator references. The exact match seeds and restricted artifacts stay local.
+- [x] Document prospective historical comparisons and a separate final held-out design.
+  The administrator reports are outside the research SDK and sandbox mounts.
+
+This documentation pass did not change Generation 1 artifacts or results, issue
+OpenAI requests, or start Generation 2.

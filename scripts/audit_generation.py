@@ -99,7 +99,11 @@ def verify(path,generation,research_cap):
             if request["model"]!=meta["model"] or request["reasoning"]["effort"]!=meta["reasoning"]:
                 raise ValueError("Model configuration diverged between researchers")
             if row["state"]=="settled":
-                usage=recorded["body"]["usage"]
+                body = recorded["body"]
+                provider_model = body.get("model","")
+                if provider_model!=meta["model"] and not provider_model.startswith(meta["model"]+"-"):
+                    raise ValueError("Provider reported an unexpected model")
+                usage = body["usage"]
                 amount,i,o=PRICES[meta["model"]].charge(usage,meta["cache"])
                 if (amount,i,o)!=(row["cost"],row["input"],row["output"]):
                     raise ValueError("Usage does not reconcile to the ledger")

@@ -44,19 +44,30 @@ To resume verification, run `uv sync`, `./launch build`, and `./launch`. Use **L
 - [x] Prepare four Luna researchers with high reasoning, $2 each, three generations, a $24 lifetime cap, and separate $0.25 smoke.
 - [x] Improve long-session context and local experiment capacity, research artifacts and usage telemetry.
 - [x] Validate hidden credential entry with a throwaway value, then verify a user credential was configured without exposing it.
-- [ ] Obtain explicit authorization for the $0.25 smoke plus generation 1's $8.
-- [ ] Run the live smoke, then automatically run generation 1 and its tournament if smoke succeeds.
-- [ ] Present generation 1 results and stop at the generation 2 approval gate.
+- [x] Obtain explicit authorization for the $0.25 smoke plus generation 1's $8.
+- [x] Run the live smoke, then automatically run generation 1 and its tournament if smoke succeeds.
+- [x] Complete generation 1 and stop at the generation 2 approval gate.
 
 Audit findings fixed include missing cache-write charges, approval that previously inherited
 across all generations, tool results regularly reappearing in full context, oversized filesystem
 pressure from coincident tournament containers, and an early finish without any valid candidate.
 The revised dashboard distinguishes reservations from provider-reported usage costs and shows
-recorded token/cache metrics, experiments, and active tools. The installed SDK was verified with
-an offline API implementation. No paid preflight requests have been issued.
+recorded token/cache metrics, experiments, and active tools. The installed SDK was first verified with
+an offline API implementation before the separately authorized live smoke.
 
 The preflight suite passed 32 tests with Docker enabled, including an offline-model smoke
 with four tool calls, candidate creation, a development artifact, a frozen submission,
 and usage reconciliation. Playwright passed the two-generation four-agent dry run through
 the dashboard and exercised pause, interruption, recovery, artifacts, replay, and comparison.
 Docker Desktop reported 11 Linux VM CPUs and approximately 7.75 GiB memory.
+
+The authorized live GPT-6 Luna smoke completed in four API requests with validated
+sandbox file creation, a development run, a submission and settled usage. Its workspace
+was kept separate from the competing researchers. All four generation 1 researchers
+independently finished and submitted candidates. The complete 48-match feedback tournament
+ran 12 independent scenarios with four starting positions per scenario and no strategy
+execution failures. The private archive retains the smoke and generation ledgers, candidate
+versions, frozen submissions, replay, feedback, and monitoring data. The generation audit
+verified provider-reported model IDs, token billing, hashes, balancing, trajectory completeness,
+and no requests for generation 2. No private artifacts or scenario seeds are in this repository.
+The platform is paused at the generation 2 gate.
